@@ -282,6 +282,30 @@ python tools/flatten_ceiling.py \
 > 真正改结构时才需要把 `STATE_VERSION` 加一；只加内容（档位/顾客/家具）**不用动版本号**，
 > 老存档会自动带上默认值继续用。
 
+## 本地出图链路（仅用于后续版本，1.0.0 不动）
+
+另一条对话已经把本机 ComfyUI 跑通，**可替代付费的方舟/Seedream**。但这条链路**只给后续版本（1.1.0+）补内容用**，
+1.0.0 的 20 档素材已经定稿，**不要因为折腾 ComfyUI 而动它**。
+
+| 项 | 内容 |
+|---|---|
+| 服务 | `http://127.0.0.1:8188`（ComfyUI Desktop，RTX 5060 8GB） |
+| 工作流 | **SDXL 像素风**（SDXL 1.0 + Pixel Art XL LoRA，768×768 约 40 秒）；DreamShaper 8（SD1.5，出不了等距像素物品，别用） |
+| 模型目录 | `D:\Comfy-Desktop\ComfyUI-Shared\models\{checkpoints,loras}` |
+| 提示词套路 | 物品描述 + `single item, isolated, plain white background`，等距物品加 `45 degree isometric view` |
+
+**已知限制**：
+1. 输出白底，做透明素材要抠图（`tools/pixelize.py --cut` 已支持）
+2. 像素格大小要后处理统一，否则和 Seedream 的素材风格打架
+3. ComfyUI 不接 Studio / 多模型对比
+
+**风格问题（重要）**：现有素材是 Seedream 的「高细节伪像素」，而本机的 `pixel-art-xl`
+出的是 GBA 那种「真像素」（官方要求 downscale 8 倍）。建议换 **HD Pixelized Art**
+（Civitai 536161，SDXL，触发词 `p1x3l`，强度 0.7–1.4，CFG 3 / 20 步 / 无 refiner），
+它做的是「高分辨率像素化」，更接近 Seedream 的效果。
+不管用哪个 LoRA，都要过同一套后处理管线才能风格统一：**降采样 → 限色 → 最近邻放大**
+（已写好 `tools/pixelize.py`）。
+
 ## 上架到插件市场（dshmarket）的流程
 
 市场是 **dshmarket**（12,000+ 插件）。**插件列表来自 GitHub 仓库 `awesome-dsh-plugin`**，
