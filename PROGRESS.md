@@ -373,10 +373,18 @@ python tools/flatten_ceiling.py \
 | 改了的 | 没动的 |
 |---|---|
 | `package.json` 的 `name` | `index.js` / `client.js` 里的 `dsh-fish-house` 日志标签、route 描述 |
-| `cordis.patch.yml` 的 `name` | `client.js` 的 `id: 'dsh-fish-house'`（bundle id）|
-| `README.md` 标题 | `TAB_ID = 'dsh-fish-house'`（标签页 key）|
-| `profiles/desktop/package.json` 的依赖名 + bundles 列表 | patch 里的 `id: fish-house`（插件 id）|
-| `profiles/desktop/node_modules/` 的目录链接 | 存档 `$DSH_HOME/fish-home/state.json` |
+| `cordis.patch.yml` 的 `name` | `TAB_ID = 'dsh-fish-house'`（标签页 key）|
+| **`client.js` 的 `id`**（必须等于包名，见下面这个坑） | patch 里的 `id: fish-house`（插件 id）|
+| `README.md` 标题 | 存档 `$DSH_HOME/fish-home/state.json` |
+| `profiles/desktop/package.json` 的依赖名 + bundles 列表 | |
+| `profiles/desktop/node_modules/` 的目录链接 | |
+
+### ⚠️ 改包名必须同步改 `client.js` 的模块 id
+
+DSH 文档写明：**浏览器模块的 id 必须等于包名**（"registers a lazy factory whose id equals the package name"）。
+只改 `package.json` 的 name 而不改 `client.js` 第 2 行的 `id`，现象是：
+**侧栏标签还在，但面板显示「这类内容还没有可用的查看方式。」**——因为浏览器按旧 id 找不到模块。
+
 
 ## 后续可选（2026-12-12 记录）
 
