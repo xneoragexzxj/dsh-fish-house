@@ -880,7 +880,7 @@ window.__ModuleLoader__.load({
                 marginBottom: 4
               }
             },
-            h('span', null, `这一档 ${done}/${itemsPerTier} 件`),
+            h('span', null, `已完成 ${done}/${itemsPerTier} 件`),
             h('span', null, `${Math.floor(overall * 100)}%`)
           ),
           h(ProgressBar, { ratio: overall, height: 7 })
