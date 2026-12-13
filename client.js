@@ -976,6 +976,14 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { style: { fontSize: 9, opacity: 0.5, marginBottom: 6, lineHeight: 1.4 } },
+            // 货柜（第一件）还没换完时，客人不会上门——先说清楚，免得玩家等着
+            !(state.capped || state.itemIndex >= 1)
+              ? h(
+                  'div',
+                  { style: { color: '#f0a63c', opacity: 1, marginBottom: 2 } },
+                  '货柜完成后才有顾客来哦！'
+                )
+              : null,
             nextUnlock
               ? `下一位顾客：${CUSTOMER_NAMES[nextUnlock.key] || nextUnlock.key}（再攒 ${nextUnlock.at - (state.coins || 0)} 金）`
               : '全部 11 位顾客都认识啦'
