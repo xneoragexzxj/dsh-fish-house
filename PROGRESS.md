@@ -297,7 +297,7 @@ python tools/flatten_ceiling.py \
 | 项 | 现状 | 说明 |
 |---|---|---|
 | GitHub 仓库 | ✅ **已建好并推送** | https://github.com/xneoragexzxj/dsh-fish-house （public，master 分支，MIT） |
-| npm 发布 | ⏳ **卡在 2FA + 暂存审批** | 详见下面「npm 发布踩到的坑」 |
+| npm 发布 | ❌ **放弃** | npm 2026 起发布强制 2FA，且新账号只能用 Security Key；本机 Windows Hello 无法作为 WebAuthn 安全密钥（Edge / Chrome 都只提示"插入 U 盘"），没有 YubiKey 就只能止步。**不影响上架**：市场会从 GitHub 直接安装。详见下面「npm 发布踩到的坑」 |
 | `engines.dsh` | ✅ `>=0.2.1` | 当前 DSH 是 0.2.2-rc.3；市场按它判断兼容 |
 | `keywords` | ✅ 已补 8 个 | npm 搜索用 |
 | `repository`/`homepage`/`bugs` | ✅ 已填 | 指向 xneoragexzxj/dsh-fish-house |
@@ -335,11 +335,21 @@ python tools/flatten_ceiling.py \
   市场可能读到它 → 需要**改包名**（比如 `dsh-bigfish-house`）绕开
 - 或配置 **Trusted Publishing（GitHub Actions OIDC）** 让 CI 代为发布，但配置入口通常也要先过 2FA
 
+**结论（2026-12-13）：放弃 npm，走 GitHub 分发。**
+Chrome 也试过了，同样只认硬件密钥；本机没有 YubiKey，这条路封死。
+`package.json` 的 `private` 已改回 `true`（表明不发 npm），包名保持 `dsh-bigfish-house` 以免撞上 npm 上那个删不掉的空壳。
+
+**如果以后想发 npm**，需要先满足其一：
+
+- 买一个 FIDO2 硬件密钥（YubiKey 等）
+- 换一台 Windows Hello 能被浏览器识别为平台认证器的机器
+- 或在 npm 账号上配置 **Trusted Publishing（GitHub Actions OIDC）**，让 CI 代为发布（配置入口目前也要先过 2FA，所以仍需要上面的条件之一）
+
 **2FA 搞定后的发布流程**（CLI 发不出 OTP，所以要多一步网页确认）：
 
 1. `npx --yes npm@12 stage publish`（提交暂存，不需要验证码）
-2. 网页 `https://www.npmjs.com/package/dsh-fish-house` → Staged → **Approve**（弹 Windows Hello 输 PIN）
-3. `npm view dsh-fish-house version` 确认变成 `1.0.0`
+2. 网页 `https://www.npmjs.com/package/dsh-bigfish-house` → Staged → **Approve**
+3. `npm view dsh-bigfish-house version` 确认变成 `1.0.0`
 
 ### 体积（已瘦身：67.5 MB → **11.6 MB**）
 
