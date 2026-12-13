@@ -648,12 +648,34 @@ window.__ModuleLoader__.load({
                   String(i + 1)
                 )
               : null,
-            // 进行中的物品加一条细进度
+            // 进行中的物品：一条细进度 + 右侧「第几件/共几件」，
+            // 免得和面板里的「整档百分比」看混（这条只表示当前这一件）
             active
               ? h(
                   'div',
-                  { style: { width: '88%', margin: '4px auto 0' } },
-                  h(ProgressBar, { ratio: state.itemProgress, color: '#57b6f0', height: 3 })
+                  {
+                    style: {
+                      width: '88%',
+                      margin: '4px auto 0',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 4
+                    }
+                  },
+                  h(ProgressBar, { ratio: state.itemProgress, color: '#57b6f0', height: 3 }),
+                  h(
+                    'span',
+                    {
+                      style: {
+                        fontSize: 8,
+                        opacity: 0.85,
+                        whiteSpace: 'nowrap',
+                        color: '#cfe6ff',
+                        textShadow: '0 1px 2px rgba(0,0,0,0.9)'
+                      }
+                    },
+                    `${i + 1}/${(items || []).length}`
+                  )
                 )
               : null
           )
