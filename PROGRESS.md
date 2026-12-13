@@ -296,11 +296,50 @@ python tools/flatten_ceiling.py \
 
 | 项 | 现状 | 说明 |
 |---|---|---|
-| GitHub 仓库 | ❌ | 必须；本机也没装 git。**建好后要把地址填进 `package.json` 的 `repository` / `homepage`** |
-| npm 发布 | ❌ `private: true` | 只在发 npm 时要改 `false` |
+| GitHub 仓库 | ✅ **已建好并推送** | https://github.com/xneoragexzxj/dsh-fish-house （public，master 分支，MIT） |
+| npm 发布 | ⏳ **卡在 2FA + 暂存审批** | 详见下面「npm 发布踩到的坑」 |
 | `engines.dsh` | ✅ `>=0.2.1` | 当前 DSH 是 0.2.2-rc.3；市场按它判断兼容 |
 | `keywords` | ✅ 已补 8 个 | npm 搜索用 |
+| `repository`/`homepage`/`bugs` | ✅ 已填 | 指向 xneoragexzxj/dsh-fish-house |
 | `meta.detail` | ✅ 已合规 | `docs/DETAIL.md`（英文）/ `docs/DETAIL.zh.md`（中文），都只有一行图片；功能和用法写在 `meta.description` 里 |
+
+> 推送方式：本地改完后在 **GitHub Desktop** 点 `Push origin`（命令行 git 没有凭据，会报 `SEC_E_NO_CREDENTIALS`）。
+> **注意：`private: false` 这个提交（b3bb4c8）还没推上去**，下次记得 Push。
+
+### npm 环境（本机）
+
+- Node 用的是免安装 zip 版：`D:\tools\node\`（`node.exe` v22.22.0 / `npm.cmd` 10.9.4）
+  - **每开一个新 PowerShell 窗口都要先执行** `$env:Path = "D:\tools\node;$env:Path"`，
+    或者直接用完整路径 `D:\tools\node\npm.cmd`
+  - 运行 `.ps1` 会触发执行策略警告，按 `R` 即可；想彻底解决：`Unblock-File D:\tools\node\*`
+- DSH 自带的 node **没有 npm**（只有 `node.exe`），不能拿它发布
+- 包名 `dsh-fish-house` 在 npm 上**未被占用**（查过 registry 返回 404）
+
+### npm 发布踩到的坑（2026-12-13 实测）
+
+1. **`npm publish` 报 403，要求 2FA** —— npm 现在强制发布必须开 2FA。
+2. **npm 已取消「验证器 App (TOTP)」的新增支持** —— 新开 2FA 只能选 **Security Key**
+   （Windows Hello / Touch ID / 硬件密钥）。手机验证器 App 这条路已经不存在了。
+3. **发布新包会走 Staged Publishing**：`npm publish` 先建一个公开的 `0.0.0-stage` 占位版本，
+   真实版本进待审批队列，**必须用 2FA 在网页上 Approve** 才转正。
+   带 bypass-2FA 的 token **不能**绕过审批环节的 2FA。
+4. `npm unpublish dsh-fish-house@0.0.0-stage --force` **也会 403**（要 2FA），占位包删不掉。
+5. 本机 Windows 账号原来**没有密码**，所以 PIN 不可用；后来**已设好 PIN**
+   （设置 → 账户 → 登录选项），Windows Hello 状态正常。
+6. **但 Edge 里选 Security Key 时只弹「插入 U 盘」**，不认 Windows Hello。
+   普通 U 盘不行（必须是 YubiKey 这类 FIDO2 硬件密钥）。下一步打算换 **Chrome** 再试。
+
+**如果 Chrome 也认不出 Windows Hello**，剩余选项：
+
+- 走 GitHub 分发（市场支持整仓源码安装），但 npm 上那个 `0.0.0-stage` 空壳仍然占名，
+  市场可能读到它 → 需要**改包名**（比如 `dsh-bigfish-house`）绕开
+- 或配置 **Trusted Publishing（GitHub Actions OIDC）** 让 CI 代为发布，但配置入口通常也要先过 2FA
+
+**2FA 搞定后的发布流程**（CLI 发不出 OTP，所以要多一步网页确认）：
+
+1. `npx --yes npm@12 stage publish`（提交暂存，不需要验证码）
+2. 网页 `https://www.npmjs.com/package/dsh-fish-house` → Staged → **Approve**（弹 Windows Hello 输 PIN）
+3. `npm view dsh-fish-house version` 确认变成 `1.0.0`
 
 ### 体积（已瘦身：67.5 MB → **11.6 MB**）
 
