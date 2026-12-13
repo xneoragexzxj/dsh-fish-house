@@ -386,6 +386,47 @@ DSH 文档写明：**浏览器模块的 id 必须等于包名**（"registers a l
 **侧栏标签还在，但面板显示「这类内容还没有可用的查看方式。」**——因为浏览器按旧 id 找不到模块。
 
 
+## 提交到 awesome-dsh-plugin（最后一步）
+
+市场列表来自 **`awesome-dsh-plugin/awesome-dsh-plugin`** 仓库，**不是改 README**——README 是脚本生成的。
+
+**要做的**：在 `data/plugins/` 下加**一个 YAML 文件**，文件名固定为 `xneoragexzxj__dsh-fish-house.yml`：
+
+```yaml
+url: https://github.com/xneoragexzxj/dsh-fish-house
+name: xneoragexzxj/dsh-fish-house
+category: fun
+description:
+  en: 'An idle growth game in the right sidebar: ...（单行、句号结尾、必须准确）'
+  zh: '右侧栏里的养成玩法：...'
+```
+
+草稿在 `scratch/awesome-submission.yml`（`scratch/` 被 gitignore，不会误提交）。
+
+**格式硬要求（CI 自动查）**：
+
+| 项 | 要求 |
+|---|---|
+| 文件名 | 必须等于 `url` 推出的 slug（`owner__repo.yml`） |
+| `url` | 必须是 `https://github.com/owner/repo` 形式 |
+| `category` | 必须是这些之一：`agent ui usage theme model identity session memory tools wsl browser vision voice docs skill workflow git notify dev security remote market fun` |
+| `description.en` | **必填**，非空、单行、句号结尾 |
+| `description.zh` | 可选 |
+| `dsh.bundle` manifest | 仓库必须有（我们 `package.json` 里已有 `dsh.bundle.patch` ✓） |
+| 一个 PR | 最多 3 条 |
+| **仓库年龄** | **至少 1 天**（今天刚建的要等到明天才过 CI） |
+
+**另外建议做**：
+
+- 给 GitHub 仓库加 **`dsh-plugin`** topic（仓库页面右侧 About 里的齿轮 → Topics）
+- 截图可以在**自己仓库**根目录放 `screenshots.json`（1–8 张图的相对路径），不用改这个 PR：
+  ```json
+  ["docs/showcase-20.webp"]
+  ```
+  市场会读它来展示轮播图
+
+**注意**：描述会被维护者拿去**逐句对照代码**核对，写"46 个工具"就得真有 46 个工具。宁少勿多。
+
 ## 后续可选（2026-12-12 记录）
 
 1. **GitHub 这步先跳过**（本机没装 git）：仓库建好后再 `git init` 推上去即可，
