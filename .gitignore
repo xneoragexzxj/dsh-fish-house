@@ -1,0 +1,16 @@
+# 开发中间产物，不进仓库
+scratch/
+node_modules/
+*.log
+
+# 出图中间产物（运行时只用 .webp）
+# background.png / preview.png 每档各 1MB 多，打包时也靠 package.json 的 files 排除
+assets/t*/background.png
+assets/t*/preview.png
+tools/aligned/
+tools/sprite-source/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini

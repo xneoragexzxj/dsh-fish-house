@@ -1,0 +1,314 @@
+{
+  "version": 4,
+  "itemsPerTier": 6,
+  "categories": [
+    "货架/商品",
+    "床/睡眠",
+    "取暖烹饪",
+    "水系统",
+    "装饰",
+    "工具"
+  ],
+  "tiers": [
+    {
+      "tier": 1,
+      "name": "原始山洞",
+      "desc": "潮湿的岩壁、一摊篝火、还有一股淡淡的鱼腥味。",
+      "house": "洞口长满苔藓的天然岩洞，垂着藤蔓，门口一块破兽皮",
+      "interior": "洞厅深处，岩壁凹凸，地面碎石，右侧篝火照亮一片岩壁",
+      "items": [
+        { "category": "货架/商品", "name": "石块货台", "icon": null },
+        { "category": "床/睡眠", "name": "苔藓石床", "icon": null },
+        { "category": "取暖烹饪", "name": "篝火堆", "icon": null },
+        { "category": "水系统", "name": "储水石槽", "icon": null },
+        { "category": "装饰", "name": "鱼骨挂饰", "icon": null },
+        { "category": "工具", "name": "燧石工具", "icon": null }
+      ]
+    },
+    {
+      "tier": 2,
+      "name": "简陋石穴",
+      "desc": "比山洞多了几块石板，火塘也垒得规整了些。",
+      "house": "半人工开凿的石穴，门口立着木栅栏，屋顶是压平的碎石",
+      "interior": "石穴内部，石板地面，火塘在中间，墙角码着陶罐",
+      "items": [
+        { "category": "货架/商品", "name": "石板货摊", "icon": null },
+        { "category": "床/睡眠", "name": "石板床", "icon": null },
+        { "category": "取暖烹饪", "name": "火塘", "icon": null },
+        { "category": "水系统", "name": "陶罐水缸", "icon": null },
+        { "category": "装饰", "name": "兽牙项链", "icon": null },
+        { "category": "工具", "name": "石斧", "icon": null }
+      ]
+    },
+    {
+      "tier": 3,
+      "name": "木骨窝棚",
+      "desc": "木头和骨头搭起来的棚子，风一吹会晃，但总算有了屋顶。",
+      "house": "木骨与兽皮搭的窝棚，茅草顶，门口挂着树枝编的门",
+      "interior": "窝棚内部，木架撑起空间，地上铺干草，角落是土灶",
+      "items": [
+        { "category": "货架/商品", "name": "木骨货摊", "icon": null },
+        { "category": "床/睡眠", "name": "木架床", "icon": null },
+        { "category": "取暖烹饪", "name": "土灶", "icon": null },
+        { "category": "水系统", "name": "木桶水缸", "icon": null },
+        { "category": "装饰", "name": "羽毛装饰", "icon": null },
+        { "category": "工具", "name": "骨制工具", "icon": null }
+      ]
+    },
+    {
+      "tier": 4,
+      "name": "泥坯小屋",
+      "desc": "泥巴糊的墙，陶土烧的锅，总算像个屋子了。",
+      "house": "泥坯砌的小屋，草顶，泥墙上开着小小的窗洞",
+      "interior": "泥墙小屋内部，泥地上铺草席，陶灶冒着热气，墙角堆着陶罐",
+      "items": [
+        { "category": "货架/商品", "name": "泥坯货台", "icon": null },
+        { "category": "床/睡眠", "name": "泥炕", "icon": null },
+        { "category": "取暖烹饪", "name": "陶灶", "icon": null },
+        { "category": "水系统", "name": "陶缸水缸", "icon": null },
+        { "category": "装饰", "name": "陶罐摆件", "icon": null },
+        { "category": "工具", "name": "石磨", "icon": null }
+      ]
+    },
+    {
+      "tier": 5,
+      "name": "竹木屋",
+      "desc": "竹竿搭的屋子，风一吹就吱呀响，但比洞里亮堂多了。",
+      "house": "竹竿与木板搭起的小屋，茅草与竹片顶，木窗透光",
+      "interior": "竹编墙、木地板，砖灶冒着热气，窗边堆着木工工具",
+      "items": [
+        { "category": "货架/商品", "name": "竹编货架", "icon": null },
+        { "category": "床/睡眠", "name": "竹床", "icon": null },
+        { "category": "取暖烹饪", "name": "砖灶", "icon": null },
+        { "category": "水系统", "name": "竹筒引水", "icon": null },
+        { "category": "装饰", "name": "竹编挂饰", "icon": null },
+        { "category": "工具", "name": "木工工具", "icon": null }
+      ]
+    },
+    {
+      "tier": 6,
+      "name": "石砌小屋",
+      "desc": "石块垒得整整齐齐，终于有了真正的门窗。",
+      "house": "石砌小屋，平整的石墙，木窗框配玻璃，木门带铁门环",
+      "interior": "石砌小屋内部，均匀的石墙，木地板，铁锅灶冒着热气",
+      "items": [
+        { "category": "货架/商品", "name": "木制货架", "icon": null },
+        { "category": "床/睡眠", "name": "木床", "icon": null },
+        { "category": "取暖烹饪", "name": "铁锅灶", "icon": null },
+        { "category": "水系统", "name": "石砌水槽", "icon": null },
+        { "category": "装饰", "name": "挂毯", "icon": null },
+        { "category": "工具", "name": "铁匠工具", "icon": null }
+      ]
+    },
+    {
+      "tier": 7,
+      "name": "瓦房",
+      "desc": "青瓦屋顶，砖墙，冬天有火炕，比石屋暖和多了。",
+      "house": "青瓦砖房，砖墙上开着木格窗，门口有石阶",
+      "interior": "瓦房内部，青砖墙，木梁，火炕烧得暖暖的，窗纸透光",
+      "items": [
+        { "category": "货架/商品", "name": "木格货架", "icon": null },
+        { "category": "床/睡眠", "name": "火炕", "icon": null },
+        { "category": "取暖烹饪", "name": "砖灶", "icon": null },
+        { "category": "水系统", "name": "陶制水管", "icon": null },
+        { "category": "装饰", "name": "瓷瓶摆件", "icon": null },
+        { "category": "工具", "name": "织布机", "icon": null }
+      ]
+    },
+    {
+      "tier": 8,
+      "name": "四合院",
+      "desc": "青砖灰瓦，木格窗，院子中间还有一口鱼缸。",
+      "house": "四合院门楼，青砖墙，雕花门楣，门前石狮子",
+      "interior": "四合院正房内部，青砖地，木格窗，雕花隔扇，天井透光",
+      "items": [
+        { "category": "货架/商品", "name": "雕花货架", "icon": null },
+        { "category": "床/睡眠", "name": "架子床", "icon": null },
+        { "category": "取暖烹饪", "name": "铜火盆", "icon": null },
+        { "category": "水系统", "name": "石缸鱼池", "icon": null },
+        { "category": "装饰", "name": "字画挂轴", "icon": null },
+        { "category": "工具", "name": "木工台", "icon": null }
+      ]
+    },
+    {
+      "tier": 9,
+      "name": "砖瓦房",
+      "desc": "两层砖房，有真正的窗户和门廊，开始像“家”了。",
+      "house": "两层砖房，一层有门廊和石阶，二层有木窗和阳台栏杆",
+      "interior": "砖瓦房内部，砖墙刷白，木地板，壁炉里烧着火，窗外有街景",
+      "items": [
+        { "category": "货架/商品", "name": "木柜台", "icon": null },
+        { "category": "床/睡眠", "name": "木床", "icon": null },
+        { "category": "取暖烹饪", "name": "壁炉", "icon": null },
+        { "category": "水系统", "name": "铜水管", "icon": null },
+        { "category": "装饰", "name": "油画", "icon": null },
+        { "category": "工具", "name": "工具箱", "icon": null }
+      ]
+    },
+    {
+      "tier": 10,
+      "name": "砖石洋楼",
+      "desc": "米金墙纸、胡桃木护墙板，水晶灯下是一整片人字拼花地板。",
+      "house": "两三层砖石小洋楼，铜制大门，百叶窗，屋顶有烟囱",
+      "interior": "米金墙纸配胡桃木护墙板，两扇拱形大窗挂着白纱帘，水晶吊灯，人字形拼花地板",
+      "items": [
+        { "category": "货架/商品", "name": "玻璃展示柜", "icon": null },
+        { "category": "床/睡眠", "name": "弹簧床", "icon": null },
+        { "category": "取暖烹饪", "name": "瓷砖壁炉", "icon": null },
+        { "category": "水系统", "name": "自来水管道", "icon": null },
+        { "category": "装饰", "name": "水晶吊灯", "icon": null },
+        { "category": "工具", "name": "车床工具间", "icon": null }
+      ]
+    },
+    {
+      "tier": 11,
+      "name": "水泥小楼",
+      "desc": "水泥墙面，玻璃窗，第一次觉得屋子“亮”起来了。",
+      "house": "水泥小楼，玻璃窗配铁艺栏杆，门口有雨棚",
+      "interior": "水泥小楼内部，白墙，木地板，暖气片靠墙，镜子和挂画",
+      "items": [
+        { "category": "货架/商品", "name": "玻璃柜", "icon": null },
+        { "category": "床/睡眠", "name": "铁架床", "icon": null },
+        { "category": "取暖烹饪", "name": "暖气片", "icon": null },
+        { "category": "水系统", "name": "水龙头", "icon": null },
+        { "category": "装饰", "name": "落地镜", "icon": null },
+        { "category": "工具", "name": "电钻工具", "icon": null }
+      ]
+    },
+    {
+      "tier": 12,
+      "name": "联排别墅",
+      "desc": "邻居挨着邻居，但总算有了自己的小阳台。",
+      "house": "联排别墅，瓷砖外墙，二楼小阳台，铁艺楼梯",
+      "interior": "联排别墅内部，米色墙面，木地板，空调挂机，展示柜发光",
+      "items": [
+        { "category": "货架/商品", "name": "展示柜", "icon": null },
+        { "category": "床/睡眠", "name": "席梦思", "icon": null },
+        { "category": "取暖烹饪", "name": "空调", "icon": null },
+        { "category": "水系统", "name": "热水器", "icon": null },
+        { "category": "装饰", "name": "吊灯", "icon": null },
+        { "category": "工具", "name": "工作台", "icon": null }
+      ]
+    },
+    {
+      "tier": 13,
+      "name": "庭院别墅",
+      "desc": "带院子的独栋，门口有个小喷泉，终于有“富”的感觉了。",
+      "house": "独栋别墅，白墙红瓦，院子有喷泉和修剪整齐的灌木",
+      "interior": "别墅内部，大理石地面，地暖，落地窗对着院子，喷泉声隐约可闻",
+      "items": [
+        { "category": "货架/商品", "name": "精品柜", "icon": null },
+        { "category": "床/睡眠", "name": "大床", "icon": null },
+        { "category": "取暖烹饪", "name": "地暖", "icon": null },
+        { "category": "水系统", "name": "浴缸", "icon": null },
+        { "category": "装饰", "name": "室内喷泉", "icon": null },
+        { "category": "工具", "name": "车库工具台", "icon": null }
+      ]
+    },
+    {
+      "tier": 14,
+      "name": "现代公寓",
+      "desc": "落地窗，中央空调，城市夜景就在脚下。",
+      "house": "高层公寓，整面玻璃幕墙，夜景灯光",
+      "interior": "现代公寓内部，白色极简，落地窗外是城市夜景，中央空调出风口",
+      "items": [
+        { "category": "货架/商品", "name": "陈列架", "icon": null },
+        { "category": "床/睡眠", "name": "智能床", "icon": null },
+        { "category": "取暖烹饪", "name": "中央空调", "icon": null },
+        { "category": "水系统", "name": "净水器", "icon": null },
+        { "category": "装饰", "name": "落地灯", "icon": null },
+        { "category": "工具", "name": "电脑工作站", "icon": null }
+      ]
+    },
+    {
+      "tier": 15,
+      "name": "复式公寓",
+      "desc": "挑高的客厅，一道楼梯通向上层，空间一下大了。",
+      "house": "复式公寓，挑高客厅，玻璃楼梯，二层回廊",
+      "interior": "复式公寓内部，挑高空间，玻璃楼梯，二层回廊，雕塑立在角落",
+      "items": [
+        { "category": "货架/商品", "name": "艺术柜", "icon": null },
+        { "category": "床/睡眠", "name": "圆形床", "icon": null },
+        { "category": "取暖烹饪", "name": "地暖壁炉", "icon": null },
+        { "category": "水系统", "name": "按摩浴缸", "icon": null },
+        { "category": "装饰", "name": "雕塑", "icon": null },
+        { "category": "工具", "name": "工作室", "icon": null }
+      ]
+    },
+    {
+      "tier": 16,
+      "name": "智能住宅",
+      "desc": "灯会自己亮，门会自己开，连床都会调温度。",
+      "house": "智能住宅，感应门，外墙嵌着光带",
+      "interior": "智能住宅内部，白色曲面墙，光带勾勒轮廓，悬浮床，全息投影在空中",
+      "items": [
+        { "category": "货架/商品", "name": "全息展示台", "icon": null },
+        { "category": "床/睡眠", "name": "悬浮床", "icon": null },
+        { "category": "取暖烹饪", "name": "温控系统", "icon": null },
+        { "category": "水系统", "name": "循环水系统", "icon": null },
+        { "category": "装饰", "name": "全息投影", "icon": null },
+        { "category": "工具", "name": "机械臂工作台", "icon": null }
+      ]
+    },
+    {
+      "tier": 17,
+      "name": "太空舱",
+      "desc": "金属的墙壁，圆圆的门，第一次住在了星星中间。",
+      "house": "太空舱，金属舱体，圆形舷窗，外面是星空",
+      "interior": "太空舱内部，金属墙面，圆形舷窗外是星空，生命维持系统闪着绿光",
+      "items": [
+        { "category": "货架/商品", "name": "储物舱", "icon": null },
+        { "category": "床/睡眠", "name": "睡眠舱", "icon": null },
+        { "category": "取暖烹饪", "name": "生命维持系统", "icon": null },
+        { "category": "水系统", "name": "水循环器", "icon": null },
+        { "category": "装饰", "name": "舷窗星空", "icon": null },
+        { "category": "工具", "name": "维修机械臂", "icon": null }
+      ]
+    },
+    {
+      "tier": 18,
+      "name": "月球基地",
+      "desc": "穹顶外是灰白的月面，地球就挂在天上。",
+      "house": "月球基地，半球穹顶，太阳能板阵列，月面环形山",
+      "interior": "月球基地内部，穹顶透光，月面景色环绕，核电池发出蓝光",
+      "items": [
+        { "category": "货架/商品", "name": "货舱", "icon": null },
+        { "category": "床/睡眠", "name": "减压床", "icon": null },
+        { "category": "取暖烹饪", "name": "核电池", "icon": null },
+        { "category": "水系统", "name": "冰提取器", "icon": null },
+        { "category": "装饰", "name": "月球岩石", "icon": null },
+        { "category": "工具", "name": "月面车", "icon": null }
+      ]
+    },
+    {
+      "tier": 19,
+      "name": "轨道空间站",
+      "desc": "环形的舱体，缓慢旋转，地球从窗下经过。",
+      "house": "轨道空间站，环形结构，太阳能帆板，远处是地球",
+      "interior": "空间站内部，环形走廊，旋转产生重力，窗外地球缓缓转动",
+      "items": [
+        { "category": "货架/商品", "name": "环形货舱", "icon": null },
+        { "category": "床/睡眠", "name": "旋转床", "icon": null },
+        { "category": "取暖烹饪", "name": "太阳能阵列", "icon": null },
+        { "category": "水系统", "name": "再生水系统", "icon": null },
+        { "category": "装饰", "name": "星空穹顶", "icon": null },
+        { "category": "工具", "name": "外部机械臂", "icon": null }
+      ]
+    },
+    {
+      "tier": 20,
+      "name": "星际宫殿",
+      "desc": "水晶的墙，能量的光，这里已经不是“房子”，是她的世界。",
+      "house": "星际宫殿，水晶穹顶，漂浮的台阶，能量光柱直冲天际",
+      "interior": "星际宫殿内部，水晶墙面折射星光，悬浮平台，星图铺满穹顶",
+      "items": [
+        { "category": "货架/商品", "name": "水晶展示台", "icon": null },
+        { "category": "床/睡眠", "name": "能量茧", "icon": null },
+        { "category": "取暖烹饪", "name": "恒星核心", "icon": null },
+        { "category": "水系统", "name": "量子水源", "icon": null },
+        { "category": "装饰", "name": "星图穹顶", "icon": null },
+        { "category": "工具", "name": "造物台", "icon": null }
+      ]
+    }
+  ]
+}

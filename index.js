@@ -1,0 +1,654 @@
+import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { homedir } from 'node:os'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+
+/** 20 档数据：data/tiers.json（数组 + tier 字段）。 */
+const TIER_DATA = JSON.parse(readFileSync(join(HERE, 'data', 'tiers.json'), 'utf8'))
+const CATEGORIES = TIER_DATA.categories
+const TIER_LIST = TIER_DATA.tiers
+
+/** 正式参数：每件 8 小时。测试时临时改成 180。 */
+const DEFAULTS = {
+  // 正式 28800（8 小时/件）；测试可临时改 180
+  secondsPerItem: 28800,
+  maxMultiplier: 6,
+  poolMax: 100,
+  // 加速池按「池子的比例」衰减：每秒扣掉 0.56%，半衰期约 2 分钟。
+  // 早期用固定 0.25 点/秒，导致 80 秒成了悬崖——聊得比 80 秒密就顶满 5.8x，
+  // 一旦超过就掉到 1.2x，中间没有过渡。改成比例衰减后倍率是平滑变化的。
+  poolDecayRate: 0.0056,
+  poolPerTurn: 20,
+  maxSettleSteps: 200000,
+  // 调试命令（/fish-upgrade jump N、coins N）默认关闭，避免玩家一键跳到最后一档。
+  // 开发/验收时设环境变量 DSH_FISH_DEBUG=1 启动即可打开。
+  debugCommands: false,
+  // 常驻心跳间隔：DSH 开着时每隔这么久推进一次
+  tickMs: 5000,
+  // 单次最多补算多久。超过这个间隔视为「没开着」，直接丢弃，
+  // 这样关掉 DSH、合盖睡眠的时间都不计入进度。
+  maxIdleGapMs: 60000
+}
+
+const STATE_VERSION = 1
+/** 每档的家具件数由数据决定（当前 6 件：货架 / 床 / 取暖 / 水 / 装饰 / 工具）。 */
+const ITEMS_PER_TIER = TIER_DATA.itemsPerTier ?? 6
+
+export const name = 'fish-house'
+export const inject = ['commands', 'agents']
+
+/* ------------------------------ 存档 ------------------------------ */
+
+function stateDir() {
+  const home = (process.env.DSH_HOME || '').trim() || join(homedir(), '.dsh')
+  return join(home, 'fish-home')
+}
+
+function statePath() {
+  return join(stateDir(), 'state.json')
+}
+
+function freshState() {
+  return {
+    version: STATE_VERSION,
+    itemsPerTier: ITEMS_PER_TIER,
+    tier: TIER_LIST[0].tier,
+    itemIndex: 0,
+    itemProgress: 0,
+    pool: 0,
+    coins: 0,
+    capped: false,
+    lastSettledAt: Date.now()
+  }
+}
+
+/**
+ * 读存档 + 迁移。
+ * 原则：能保留的一律保留（档位 / 第几件 / 这件做了多少 / 金币 / 加速池），
+ * 只有「存档来自更新版本的插件」或「文件损坏」才重置——
+ * 这样以后加档位、改每档件数，玩家都能接着原来的进度玩。
+ */
+function loadState() {
+  const file = statePath()
+  if (!existsSync(file)) return freshState()
+  try {
+    const raw = JSON.parse(readFileSync(file, 'utf8'))
+    if (!raw || typeof raw !== 'object') return freshState()
+
+    // 存档版本比当前代码新 → 旧逻辑可能读不懂新结构，重置更安全
+    if (typeof raw.version === 'number' && raw.version > STATE_VERSION) return freshState()
+
+    const state = {
+      ...freshState(),
+      ...raw,
+      version: STATE_VERSION,
+      itemsPerTier: ITEMS_PER_TIER
+    }
+
+    // 档位不在数据里（改过档位编号）→ 回退到第一档，但金币等保留
+    if (!findTier(state.tier)) {
+      state.tier = TIER_LIST[0].tier
+      state.itemIndex = 0
+      state.itemProgress = 0
+      state.capped = false
+    }
+
+    state.itemIndex = Math.max(0, Math.floor(Number(state.itemIndex) || 0))
+    state.itemProgress = Math.max(0, Math.min(1, Number(state.itemProgress) || 0))
+    state.pool = Math.max(0, Number(state.pool) || 0)
+    state.coins = Math.max(0, Math.floor(Number(state.coins) || 0))
+    state.lastSettledAt = Number(state.lastSettledAt) || Date.now()
+
+    // 满级存档遇到「新增了后续档位」→ 自动续上，别让老玩家卡在终点
+    if (state.capped) {
+      const next = nextTier(state.tier)
+      if (next) {
+        state.tier = next.tier
+        state.itemIndex = 0
+        state.itemProgress = 0
+        state.capped = false
+      }
+    }
+
+    // 每档件数变少导致 itemIndex 越界 → 把多做出来的件数进位到档位，而不是清零
+    while (state.itemIndex >= ITEMS_PER_TIER) {
+      const next = nextTier(state.tier)
+      if (!next) {
+        state.itemIndex = ITEMS_PER_TIER
+        state.itemProgress = 0
+        state.capped = true
+        break
+      }
+      state.tier = next.tier
+      state.itemIndex -= ITEMS_PER_TIER
+    }
+
+    return state
+  } catch {
+    return freshState()
+  }
+}
+
+function saveState(state) {
+  const dir = stateDir()
+  mkdirSync(dir, { recursive: true })
+  const file = statePath()
+  const tmp = `${file}.tmp`
+  writeFileSync(tmp, JSON.stringify(state, null, 2), 'utf8')
+  renameSync(tmp, file)
+}
+
+/* ---------------------------- 档位工具 ---------------------------- */
+
+function findTier(tierNumber) {
+  return TIER_LIST.find((t) => t.tier === tierNumber) ?? null
+}
+
+function nextTier(tierNumber) {
+  return TIER_LIST.find((t) => t.tier > tierNumber) ?? null
+}
+
+function currentTierInfo(state) {
+  return findTier(state.tier) ?? TIER_LIST[0]
+}
+
+/** 总档位号，用于「档位 5/20」这类展示。 */
+const TOTAL_TIERS = TIER_LIST.length
+
+/* ------------------------------ 结算 ------------------------------ */
+
+function multiplierOf(pool, cfg) {
+  const ratio = Math.max(0, Math.min(1, pool / cfg.poolMax))
+  return 1 + (cfg.maxMultiplier - 1) * ratio
+}
+
+/**
+ * 惰性结算：按「上次结算到现在」的时间差推进进度与加速池。
+ * 进度与池子都随时间连续变化，所以用等步长积分，离线也能算准。
+ */
+function settle(state, cfg, now = Date.now()) {
+  const rawMs = Math.max(0, now - (state.lastSettledAt || now))
+  // 只认「最近一次心跳之后」的时间：关掉 DSH 或睡眠期间的时间不计入
+  const elapsedMs = Math.min(rawMs, cfg.maxIdleGapMs)
+  if (elapsedMs < 500) {
+    state.lastSettledAt = now
+    return state
+  }
+
+  const elapsedSec = elapsedMs / 1000
+  const steps = Math.max(1, Math.min(Math.ceil(elapsedSec), cfg.maxSettleSteps))
+  const dt = elapsedSec / steps
+
+  // 比例衰减系数（每步固定，提到循环外算一次）
+  const decay = Math.exp(-cfg.poolDecayRate * dt)
+
+  for (let i = 0; i < steps; i += 1) {
+    if (state.capped) {
+      state.pool = state.pool * decay
+      continue
+    }
+    const mult = multiplierOf(state.pool, cfg)
+    state.pool = state.pool * decay
+
+    // 满速时每件只需「纯挂机时长 / 最大倍率」秒
+    const secondsForThisItem = cfg.secondsPerItem / mult
+    state.itemProgress += dt / secondsForThisItem
+
+    while (state.itemProgress >= 1 && !state.capped) {
+      state.itemProgress -= 1
+      advanceItem(state)
+    }
+  }
+
+  state.lastSettledAt = now
+  return state
+}
+
+function advanceItem(state) {
+  state.itemIndex += 1
+  if (state.itemIndex < ITEMS_PER_TIER) return
+
+  const next = nextTier(state.tier)
+  if (next) {
+    // 保留 itemProgress 里跨档的余数，不归零，否则每次升档都吃掉一点时间
+    state.tier = next.tier
+    state.itemIndex = 0
+    return
+  }
+
+  // 已经是最后一档：封顶，等后续版本再加新档
+  state.itemIndex = ITEMS_PER_TIER
+  state.itemProgress = 0
+  state.capped = true
+}
+
+/* ------------------------------ 渲染 ------------------------------ */
+
+function bar(ratio, width = 12) {
+  const r = Math.max(0, Math.min(1, ratio))
+  const filled = Math.round(r * width)
+  return '█'.repeat(filled) + '░'.repeat(width - filled)
+}
+
+/** 中文按全角补位，让物品列表对得齐。 */
+function pad(text, width) {
+  const len = [...String(text)].length
+  return String(text) + '\u3000'.repeat(Math.max(0, width - len))
+}
+
+function percent(ratio) {
+  return `${Math.floor(Math.max(0, Math.min(1, ratio)) * 100)}%`
+}
+
+function renderHome(state, cfg) {
+  const tier = currentTierInfo(state)
+  const done = state.capped ? ITEMS_PER_TIER : state.itemIndex
+  const overall = (done + (state.capped ? 0 : Math.min(1, state.itemProgress))) / ITEMS_PER_TIER
+  const mult = multiplierOf(state.pool, cfg)
+
+  const lines = []
+  // 第一行放最关键的：档位 + 本档进度 + 总进度（GUI 里换行会被压平，所以先说重点）
+  lines.push(
+    `🏠 大肥鱼的小窝 · ${state.tier}/${TOTAL_TIERS} ${tier.name} · 本档 ${done}/${ITEMS_PER_TIER} 件`
+  )
+  // 第二行放速度与倍率
+  lines.push(
+    `⚙️ ${cfg.secondsPerItem} 秒/件（${cfg.maxMultiplier}x 时 ${(cfg.secondsPerItem / cfg.maxMultiplier).toFixed(0)} 秒）` +
+      ` · 加速池 ${Math.round(state.pool)}/${cfg.poolMax} 当前 ${mult.toFixed(1)}x（每轮 +${cfg.poolPerTurn}）`
+  )
+  if (tier.desc) lines.push(`　${tier.desc}`)
+  lines.push('')
+  lines.push(`本档进度 ${bar(overall)} ${percent(overall)}`)
+
+  tier.items.forEach((item, i) => {
+    const label = `${i + 1}. ${pad(item.name, 6)}`
+    if (state.capped || i < state.itemIndex) {
+      lines.push(`　${label} ✔ 已替换`)
+    } else if (i === state.itemIndex) {
+      lines.push(`　${label} ◐ ${percent(state.itemProgress)}　${bar(state.itemProgress, 8)}`)
+    } else {
+      lines.push(`　${label} · 待替换`)
+    }
+  })
+
+  if (state.capped) {
+    lines.push('')
+    lines.push(`✨ 二十档全部换完了，${tier.name}已经是这条路的终点。`)
+  }
+
+  return lines.join('\n')
+}
+
+function renderUpgrade(state, cfg) {
+  const tier = currentTierInfo(state)
+  const next = nextTier(state.tier)
+  const lines = []
+
+  lines.push('🔨 升级状态')
+  lines.push(`当前：第 ${state.tier} 档 · ${tier.name}`)
+  if (next) {
+    lines.push(`下一档：第 ${next.tier} 档 · ${next.name}`)
+  } else {
+    lines.push(`下一档：没有啦，${tier.name}就是最后一档`)
+  }
+  lines.push('')
+
+  if (state.capped) {
+    lines.push('二十档全部换完了，这条养成线已经走完。')
+  } else {
+    const remainItems = ITEMS_PER_TIER - state.itemIndex
+    const remain = Math.max(0, remainItems - state.itemProgress)
+    const mult = multiplierOf(state.pool, cfg)
+    const remainSec = (remain * cfg.secondsPerItem) / mult
+    lines.push(`剩余 ${Math.ceil(remain)} 件未完成`)
+    lines.push(`按当前 ${mult.toFixed(1)}x 估算，约 ${formatDuration(remainSec)} 后升档`)
+    lines.push('')
+    lines.push(`正在替换：第 ${state.itemIndex + 1} 件 · ${tier.items[state.itemIndex].name} ${percent(state.itemProgress)}`)
+  }
+
+  return lines.join('\n')
+}
+
+function formatDuration(seconds) {
+  const s = Math.max(0, Math.round(seconds))
+  if (s < 60) return `${s} 秒`
+  if (s < 3600) return `${Math.floor(s / 60)} 分 ${s % 60} 秒`
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  return `${h} 小时 ${m} 分`
+}
+
+/* ------------------------------ 命令 ------------------------------ */
+
+function withState(cfg, fn) {
+  const state = settle(loadState(), cfg)
+  const result = fn(state)
+  saveState(state)
+  return result
+}
+
+/**
+ * 往加速池注入加速值。互动（每轮对话）走这里，
+ * 池子满则封顶，不会无限堆。
+ */
+function injectPool(amount, cfg) {
+  const state = settle(loadState(), cfg)
+  if (!state.capped) {
+    state.pool = Math.min(cfg.poolMax, state.pool + amount)
+  }
+  state.lastInjectAt = Date.now()
+  saveState(state)
+  return state.pool
+}
+
+function cmdHome(ctx, cfg) {
+  return () => {
+    try {
+      return withState(cfg, (state) => ({ kind: 'success', text: renderHome(state, cfg) }))
+    } catch (error) {
+      return { kind: 'error', text: `小窝出了点问题：${error?.message ?? error}` }
+    }
+  }
+}
+
+function cmdUpgrade(ctx, cfg) {
+  const debugOn = cfg.debugCommands === true || process.env.DSH_FISH_DEBUG === '1'
+  const debugOffText = {
+    kind: 'error',
+    text: '调试命令已关闭。要跳档/改金币，请用 DSH_FISH_DEBUG=1 启动 DSH。'
+  }
+
+  return ({ rawInput }) => {
+    try {
+      const arg = String(rawInput ?? '').trim().toLowerCase()
+
+      if (arg === 'reset') {
+        const fresh = freshState()
+        saveState(fresh)
+        return { kind: 'success', text: '存档已重置回第 1 档 · 原始山洞。' }
+      }
+
+      // 调试用：/fish-upgrade jump 5
+      if (arg.startsWith('jump')) {
+        if (!debugOn) return debugOffText
+        const target = Number(arg.split(/\s+/)[1])
+        const hit = TIER_LIST.find((t) => t.tier === target)
+        if (!hit) {
+          return {
+            kind: 'error',
+            text: `没有第 ${arg.split(/\s+/)[1]} 档（现在是第 1–${TIER_LIST.length} 档）`
+          }
+        }
+        const state = loadState()
+        state.tier = hit.tier
+        state.itemIndex = 0
+        state.itemProgress = 0
+        state.capped = false
+        state.lastSettledAt = Date.now()
+        saveState(state)
+        return { kind: 'success', text: `已跳到第 ${hit.tier} 档 · ${hit.name}。` }
+      }
+
+      // 调试用：/fish-upgrade coins 5000（直接把金币设为指定值）
+      if (arg.startsWith('coins')) {
+        if (!debugOn) return debugOffText
+        const amount = Number(arg.split(/\s+/)[1])
+        if (!Number.isFinite(amount) || amount < 0) {
+          return { kind: 'error', text: '用法：/fish-upgrade coins 5000' }
+        }
+        const state = loadState()
+        state.coins = Math.floor(amount)
+        saveState(state)
+        const unlocked = state.coins >= 50000
+          ? '全部 11 位顾客'
+          : state.coins >= 30000
+            ? '全息投影客及之前的顾客'
+            : state.coins >= 10000
+              ? '机械改造人及之前的顾客'
+              : state.coins >= 5000
+                ? '克苏鲁触手客及之前的顾客'
+                : state.coins >= 3000
+                  ? '外星商人及之前的顾客'
+                  : state.coins >= 1000
+                    ? '书虫猫娘及之前的顾客'
+                    : state.coins >= 500
+                      ? '花店猫娘及之前的顾客'
+                      : state.coins >= 200
+                        ? '甜点店猫娘及之前的顾客'
+                        : '基础 3 位顾客'
+        return { kind: 'success', text: `金币已设为 ${state.coins}，当前可出现：${unlocked}。` }
+      }
+
+      return withState(cfg, (state) => ({ kind: 'success', text: renderUpgrade(state, cfg) }))
+    } catch (error) {
+      return { kind: 'error', text: `升级状态读不出来：${error?.message ?? error}` }
+    }
+  }
+}
+
+export function apply(ctx, config = {}) {
+  const cfg = { ...DEFAULTS, ...(config ?? {}) }
+
+  // 启动探针 + 结算基准重置：只有 DSH 运行期间的时间才计入进度
+  try {
+    const dir = stateDir()
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(
+      join(dir, 'boot.json'),
+      JSON.stringify({ at: Date.now(), build: 'v3-online-only', agents: ctx.get('agents')?.list?.()?.length ?? 'n/a' }, null, 2),
+      'utf8'
+    )
+    const boot = loadState()
+    boot.lastSettledAt = Date.now()
+    saveState(boot)
+  } catch {
+    /* 探针失败不影响插件 */
+  }
+
+  ctx.commands.register({
+    name: 'fish-home',
+    description: `看看大肥鱼的小窝：当前档位与 ${ITEMS_PER_TIER} 件家具进度`,
+    handler: cmdHome(ctx, cfg)
+  })
+
+  ctx.commands.register({
+    name: 'fish-upgrade',
+    description: '查看升级进度；/fish-upgrade reset 重置存档',
+    input: { hint: '[reset]' },
+    handler: cmdUpgrade(ctx, cfg),
+    recordInput: false
+  })
+
+  // 互动即加速：每轮对话结束前把加速值注入池子。
+  // 每个 agent 的监听注册在 agent.ctx 上，随 agent 销毁自动移除。
+  const unsubscribers = new Map()
+  const watchAgent = (payload) => {
+    const agent = payload?.agent ?? payload
+    if (!agent?.ctx?.on) return
+    if (unsubscribers.has(agent)) return
+    try {
+      const off = agent.ctx.on('agent/turn-stopping', () => {
+        try {
+          injectPool(cfg.poolPerTurn, cfg)
+        } catch {
+          /* 结算失败不能影响正常对话 */
+        }
+      })
+      unsubscribers.set(agent, off)
+    } catch {
+      /* 老版本没有这个事件名时静默跳过 */
+    }
+  }
+
+  ctx.on('agent/created', watchAgent)
+  ctx.on('agent/disposed', (payload) => {
+    const agent = payload?.agent ?? payload
+    const off = unsubscribers.get(agent)
+    if (off) {
+      try { off() } catch { /* ignore */ }
+      unsubscribers.delete(agent)
+    }
+  })
+
+  // 插件加载时已经存在的 agent 也要挂上，否则要等新会话才生效
+  try {
+    const existing = ctx.agents?.list?.() ?? []
+    for (const agent of existing) watchAgent(agent)
+  } catch {
+    /* agents 服务不可用时跳过 */
+  }
+
+  // 给右侧栏界面用的数据接口
+  ctx.inject(['webServer'], (webCtx) => {
+    const assetCache = new Map()
+
+    const readWebp = (file) => {
+      try {
+        if (!existsSync(file)) return null
+        return 'data:image/webp;base64,' + readFileSync(file).toString('base64')
+      } catch {
+        return null
+      }
+    }
+
+    const loadTierAssets = (tierNumber) => {
+      const key = `t${tierNumber}`
+      if (assetCache.has(key)) return assetCache.get(key)
+      const dir = join(HERE, 'assets', key)
+      if (!existsSync(dir)) return null
+      const out = {}
+      for (const name of ['background', 'house', 'bed', 'fire', 'water', 'shelf', 'decor', 'tools']) {
+        const data = readWebp(join(dir, `${name}.webp`))
+        if (data) out[name] = data
+      }
+      assetCache.set(key, out)
+      return out
+    }
+
+    const loadShared = (tierNumber) => {
+      const key = `__shared_${tierNumber}`
+      if (assetCache.has(key)) return assetCache.get(key)
+      const out = { hero: {}, customers: {}, fx: {} }
+      // 角色按档存放：assets/hero/t1、t5、t12
+      const heroDir = join(HERE, 'assets', 'hero', `t${tierNumber}`)
+      const heroDirFallback = join(HERE, 'assets', 'hero', 't1')
+      const useDir = existsSync(heroDir) ? heroDir : heroDirFallback
+      for (const name of ['idle', 'work', 'work2', 'hold', 'rest', 'welcome']) {
+        const data = readWebp(join(useDir, `${name}.webp`))
+        if (data) out.hero[name] = data
+      }
+      for (const name of [
+        'bakery', 'mail', 'collector',
+        'dessert', 'florist', 'bookworm',
+        'alien', 'cthulhu', 'cyborg', 'hologram', 'traveler'
+      ]) {
+        const data = readWebp(join(HERE, 'assets', 'customers', `${name}.webp`))
+        if (data) out.customers[name] = data
+      }
+      const coin = readWebp(join(HERE, 'assets', 'fx', 'coin.webp'))
+      if (coin) out.fx.coin = coin
+      assetCache.set(key, out)
+      return out
+    }
+
+    const json = (res, code, payload) => {
+      res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify(payload))
+    }
+
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: '/fish-house/state',
+      handler: (req, res) => {
+        try {
+          const state = settle(loadState(), cfg)
+          saveState(state)
+          const tier = currentTierInfo(state)
+          json(res, 200, {
+            state,
+            tierName: tier.name,
+            tierDesc: tier.desc ?? '',
+            tierHouse: tier.house ?? '',
+            tierInterior: tier.interior ?? '',
+            items: tier.items,
+            categories: CATEGORIES,
+            totalTiers: TOTAL_TIERS,
+            itemsPerTier: ITEMS_PER_TIER,
+            hasAssets: existsSync(join(HERE, 'assets', `t${state.tier}`, 'background.webp')),
+            config: {
+              secondsPerItem: cfg.secondsPerItem,
+              maxMultiplier: cfg.maxMultiplier,
+              poolMax: cfg.poolMax,
+              poolPerTurn: cfg.poolPerTurn
+            }
+          })
+        } catch (error) {
+          json(res, 500, { error: String(error?.message ?? error) })
+        }
+      }
+    }), 'dsh-fish-house: state route')
+
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: '/fish-house/assets',      handler: (req, res) => {
+        try {
+          const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+          const tierNumber = Number(url.searchParams.get('tier') ?? '0')
+          const state = loadState()
+          const tier = Number.isFinite(tierNumber) && tierNumber > 0 ? tierNumber : state.tier
+          json(res, 200, {
+            tier,
+            tierAssets: loadTierAssets(tier),
+            shared: loadShared(tier)
+          })
+        } catch (error) {
+          json(res, 500, { error: String(error?.message ?? error) })
+        }
+      }
+    }), 'dsh-fish-house: assets route')
+
+    // 成交入账：/fish-house/coins?add=7
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: '/fish-house/coins',
+      handler: (req, res) => {
+        try {
+          const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+          const amount = Math.floor(Number(url.searchParams.get('add') ?? '0'))
+          const state = loadState()
+          if (Number.isFinite(amount) && amount > 0) {
+            state.coins = (state.coins || 0) + Math.min(amount, 100)
+            saveState(state)
+          }
+          json(res, 200, { coins: state.coins || 0 })
+        } catch (error) {
+          json(res, 500, { error: String(error?.message ?? error) })
+        }
+      }
+    }), 'dsh-fish-house: coins route')
+  })
+
+  // 常驻心跳：DSH 开着就每 tickMs 推进一次；关掉 DSH 后心跳停止，
+  // 重开时启动重置把中断期间的时间丢掉，所以进度只在「开着」时增长。
+  ctx.effect(() => {
+    const timer = setInterval(() => {
+      try {
+        const state = settle(loadState(), cfg)
+        saveState(state)
+      } catch {
+        /* 心跳失败不打断主进程 */
+      }
+    }, cfg.tickMs)
+    timer.unref?.()
+    return () => clearInterval(timer)
+  })
+
+  ctx.effect(() => () => {
+    for (const off of unsubscribers.values()) {
+      try { off() } catch { /* ignore */ }
+    }
+    unsubscribers.clear()
+  })
+}

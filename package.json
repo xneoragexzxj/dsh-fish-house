@@ -1,0 +1,57 @@
+{
+  "name": "dsh-fish-house",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "大肥鱼的小窝：住所从原始山洞一路升级到超高科技圣殿的养成插件。",
+  "license": "MIT",
+  "author": "dsh-fish-house",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "idle-game",
+    "virtual-pet",
+    "sidebar",
+    "fish-house",
+    "养成"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./data/*.json": "./data/*.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "data",
+    "assets",
+    "!assets/aligned",
+    "!assets/t*/*.png",
+    "locale",
+    "docs",
+    "!docs/showcase-20.webp",
+    "icon.svg",
+    "LICENSE",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    }
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.2.1"
+  }
+}

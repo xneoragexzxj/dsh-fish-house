@@ -1,0 +1,1032 @@
+window.__ModuleLoader__.load({
+  id: 'dsh-fish-house',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+
+    const TAB_ID = 'dsh-fish-house'
+    const TAB_KIND = 'fish-house:home'
+    const STATE_URL = '/fish-house/state'
+    const ASSET_URL = '/fish-house/assets'
+    const REFRESH_MS = 2000
+
+    /** 物品顺序与 tiers.json 一致：货架 / 床 / 取暖 / 水 / 装饰 / 工具 */
+    const ITEM_ORDER = ['shelf', 'bed', 'fire', 'water', 'decor', 'tools']
+
+    /** 每档的房间摆位：x%, y%, 宽度占房间比（等轴坐标） */
+    const LAYOUT = {
+      1: {
+        bed: [38, 55, 0.17],
+        fire: [72, 57, 0.13],
+        water: [20, 65, 0.10],
+        decor: [72, 33, 0.12],
+        tools: [68, 77, 0.10],
+        shelf: [29, 76, 0.14],
+        hero: [52, 64, 0.19]
+      },
+      2: {
+        bed: [38, 55, 0.17],
+        fire: [72, 57, 0.13],
+        water: [20, 65, 0.10],
+        decor: [72, 33, 0.12],
+        tools: [68, 77, 0.10],
+        shelf: [29, 76, 0.14],
+        hero: [52, 64, 0.19]
+      },
+      3: {
+        bed: [38, 55, 0.17],
+        fire: [72, 57, 0.13],
+        water: [20, 65, 0.11],
+        decor: [72, 33, 0.12],
+        tools: [67, 71, 0.11],
+        shelf: [34, 72, 0.14],
+        hero: [52, 64, 0.19]
+      },
+      4: {
+        bed: [38, 55, 0.17],
+        fire: [72, 57, 0.13],
+        water: [20, 65, 0.11],
+        decor: [72, 33, 0.12],
+        tools: [67, 71, 0.12],
+        shelf: [34, 72, 0.14],
+        hero: [52, 64, 0.19]
+      },
+      5: {
+        bed: [38, 55, 0.18],
+        fire: [72, 57, 0.12],
+        water: [20, 65, 0.15],
+        decor: [72, 33, 0.11],
+        tools: [67, 71, 0.11],
+        shelf: [34, 72, 0.13],
+        hero: [52, 64, 0.19]
+      },
+      6: {
+        bed: [38, 55, 0.18],
+        fire: [72, 57, 0.13],
+        water: [20, 65, 0.11],
+        decor: [72, 33, 0.12],
+        tools: [67, 71, 0.12],
+        shelf: [34, 72, 0.14],
+        hero: [52, 64, 0.19]
+      },
+      7: {
+        bed: [38, 55, 0.18],
+        fire: [72, 57, 0.13],
+        water: [20, 65, 0.11],
+        decor: [72, 36, 0.13],
+        tools: [67, 71, 0.12],
+        shelf: [34, 75, 0.14],
+        hero: [52, 64, 0.19]
+      },
+      8: {
+        bed: [43, 56, 0.18],
+        fire: [72, 68, 0.13],
+        water: [21, 68, 0.12],
+        decor: [72, 44, 0.06],
+        tools: [68, 77, 0.12],
+        shelf: [31, 76, 0.14],
+        hero: [52, 64, 0.19]
+      },
+      9: {
+        bed: [43, 61, 0.18],
+        fire: [77, 69, 0.13],
+        water: [20, 66, 0.11],
+        decor: [80, 44, 0.07],
+        tools: [67, 77, 0.11],
+        shelf: [32, 74, 0.15],
+        hero: [52, 64, 0.19]
+      },
+      10: {
+        bed: [43, 61, 0.18],
+        fire: [81, 69, 0.14],
+        water: [20, 68, 0.12],
+        decor: [72, 30, 0.11],
+        tools: [73, 80, 0.12],
+        shelf: [32, 77, 0.12],
+        hero: [52, 64, 0.19]
+      },
+      11: {
+        bed: [38, 55, 0.18],
+        fire: [77, 60, 0.12],
+        water: [25, 63, 0.11],
+        decor: [66, 51, 0.10],
+        tools: [66, 76, 0.11],
+        shelf: [32, 74, 0.14],
+        hero: [52, 64, 0.19]
+      },
+      12: {
+        bed: [38, 55, 0.18],
+        fire: [30, 34, 0.11],
+        water: [17, 57, 0.10],
+        decor: [72, 14, 0.13],
+        tools: [68, 75, 0.12],
+        shelf: [32, 74, 0.13],
+        hero: [52, 64, 0.19]
+      },
+      13: {
+        bed: [38, 55, 0.18],
+        fire: [20, 45, 0.10],
+        water: [20, 68, 0.13],
+        decor: [80, 70, 0.12],
+        tools: [69, 78, 0.11],
+        shelf: [32, 74, 0.13],
+        hero: [52, 64, 0.19]
+      },
+      14: {
+        bed: [38, 56, 0.18],
+        fire: [44, 9, 0.15],
+        water: [18, 48, 0.07],
+        decor: [87, 81, 0.09],
+        tools: [69, 78, 0.13],
+        shelf: [31, 78, 0.12],
+        hero: [52, 64, 0.19]
+      },
+      15: {
+        bed: [17, 49, 0.19],
+        fire: [56, 43, 0.13],
+        water: [11, 73, 0.12],
+        decor: [78, 62, 0.10],
+        tools: [72, 84, 0.12],
+        shelf: [35, 79, 0.12],
+        hero: [52, 64, 0.19]
+      },
+      16: {
+        bed: [30, 57, 0.19],
+        fire: [60, 32, 0.10],
+        water: [78, 63, 0.11],
+        decor: [16, 61, 0.11],
+        tools: [66, 80, 0.12],
+        shelf: [37, 75, 0.11],
+        hero: [52, 64, 0.19]
+      },
+      17: {
+        bed: [31, 66, 0.17],
+        fire: [26, 54, 0.10],
+        water: [78, 72, 0.10],
+        decor: [89, 45, 0.07],
+        tools: [68, 80, 0.11],
+        shelf: [34, 83, 0.11],
+        hero: [52, 64, 0.19]
+      },
+      18: {
+        bed: [64, 58, 0.14],
+        fire: [34, 72, 0.08],
+        water: [75, 64, 0.09],
+        decor: [42, 74, 0.08],
+        tools: [68, 79, 0.10],
+        shelf: [61, 74, 0.09],
+        hero: [51, 56, 0.16]
+      },
+      19: {
+        bed: [34, 72, 0.16],
+        fire: [12, 66, 0.10],
+        water: [78, 74, 0.10],
+        decor: [80, 87, 0.09],
+        tools: [68, 80, 0.10],
+        shelf: [17, 80, 0.13],
+        hero: [52, 64, 0.19]
+      },
+      20: {
+        bed: [26, 58, 0.16],
+        fire: [10, 70, 0.11],
+        water: [74, 68, 0.10],
+        decor: [83, 78, 0.10],
+        tools: [66, 84, 0.11],
+        shelf: [31, 86, 0.12],
+        hero: [52, 68, 0.19]
+      }
+    }
+
+    const FALLBACK_LAYOUT = {
+      bed: [38, 55, 0.17],
+      fire: [72, 57, 0.13],
+      water: [20, 65, 0.11],
+      decor: [72, 33, 0.11],
+      tools: [69, 78, 0.11],
+      shelf: [32, 74, 0.13],
+      hero: [52, 64, 0.19]
+    }
+
+    /** 不同动作的内容高度不同，蹲坐类要往下补一点，免得脚悬空 */
+    const ACTION_Y_OFFSET = {
+      work: 0.06,
+      rest: 0.06
+    }
+
+    /** 个别档位再单独补一点（档号 → 动作 → 额外偏移），因为各档角色立绘高度不同 */
+    const ACTION_Y_TIER_BONUS = {
+      20: { work: 0.035, work2: 0.035, rest: 0.02 }
+    }
+
+    const actionOffset = (tier, action) =>
+      (ACTION_Y_OFFSET[action] || 0) + ((ACTION_Y_TIER_BONUS[tier] || {})[action] || 0)
+
+    const layoutFor = (tier) => LAYOUT[tier] || FALLBACK_LAYOUT
+
+    /** 预置台词（不调用模型，不烧 token） */
+    const TALK = {
+      click: [
+        '嗯？怎么啦',
+        '你回来啦',
+        '我在想今天做点什么好',
+        '这件快换好了，再等等',
+        '累是累，不过还挺开心的',
+        '要不要看看我的货架？',
+        '外面风大，进来坐吧'
+      ],
+      done: [
+        '做好啦！',
+        '又换了一件新的',
+        '你看这个怎么样',
+        '这件我很满意的',
+        '再加把劲，整间屋子就换完了'
+      ],
+      rest: ['呼…有点困了', '让我靠一会儿'],
+      tier1: [
+        '洞里有点潮，但比外面暖和',
+        '这块燧石还挺好用',
+        '鱼骨串起来还挺好看的嘛'
+      ],
+      tier2: [
+        '石板床比苔藓扎实多了',
+        '火塘吊着的罐子，煮东西可快了',
+        '石斧打好了，能卖个好价钱'
+      ],
+      tier3: [
+        '窝棚会漏风，但这是我第一个屋顶',
+        '羽毛是昨天打猎时捡的',
+        '骨针缝兽皮，比用牙咬强多了'
+      ],
+      tier4: [
+        '泥墙挡风，陶罐装水，日子好过多了',
+        '石磨磨出来的粉，细得很',
+        '这些陶罐可都是我亲手捏的'
+      ],
+      tier6: [
+        '铁锅炖的汤，比陶罐香多了',
+        '窗户能透光，白天都不用点火',
+        '我打的第一把刀，还算趁手'
+      ],
+      tier7: [
+        '火炕烧起来，一整晚都不冷',
+        '这窑砖我自己烧的，结实得很',
+        '织布机一响，就知道今天有活干'
+      ],
+      tier8: [
+        '青砖灰瓦，这才叫正经房子',
+        '院子里的鱼，是我从小养大的',
+        '这幅山水，是拿两匹布换来的'
+      ],
+      tier9: [
+        '两层楼，我上上下下跑了好几趟',
+        '壁炉的火，比灶膛温顺多了',
+        '铜门把手，我擦得能照出影子'
+      ],
+      tier10: [
+        '壁炉烧起来，整间屋子都暖了',
+        '这感觉，比石屋讲究多了',
+        '玻璃柜里摆的都是我的得意之作'
+      ],
+      tier11: [
+        '玻璃窗一擦，屋里亮堂堂的',
+        '暖气片烤着，冬天也不怕',
+        '电钻一响，隔壁就敲墙'
+      ],
+      tier12: [
+        '阳台虽小，晒被子够了',
+        '空调一开，四季都随我',
+        '这盏吊灯，我攒了很久才买'
+      ],
+      tier13: [
+        '院子里的喷泉，晚上听着睡觉',
+        '浴缸放满水，能泡一下午',
+        '车库那套工具，终于有了去处'
+      ],
+      tier14: [
+        '落地窗外的夜景，看一晚上都不腻',
+        '中央空调比壁炉省心多了',
+        '智能床会记住我喜欢的软硬'
+      ],
+      tier15: [
+        '楼梯是玻璃的，走上去有点慌',
+        '挑高的客厅，回声都变大了',
+        '那尊雕塑，是我自己捏的'
+      ],
+      tier16: [
+        '灯自己亮了，吓我一跳',
+        '床会飘着，睡得特别香',
+        '全息投影里，能看到整个星系'
+      ],
+      tier17: [
+        '外面全是星星，一颗都不认识',
+        '睡眠舱一关，安静得能听见心跳',
+        '水要循环着用，一滴都不能浪费'
+      ],
+      tier18: [
+        '地球挂在天上，蓝得晃眼',
+        '月面车开出去，轮子扬起灰',
+        '核电池的声音，像在哼歌'
+      ],
+      tier19: [
+        '转一圈，地球就从窗下走过',
+        '环形舱走久了，腿有点飘',
+        '外面的机械臂，比我的手还灵活'
+      ],
+      tier20: [
+        '水晶墙会跟着星光变色',
+        '能量茧里，做的梦都是亮的',
+        '这里已经不是房子了，是我的宇宙'
+      ],
+      tier5: [
+        '竹床睡着凉凉的，很舒服',
+        '竹筒里的水是甜的',
+        '木工活我最拿手了'
+      ]
+    }
+
+    const pick = (list) => list[Math.floor(Math.random() * list.length)]
+
+    /** 顾客解锁表：累计金币达到 at 才可能出现 */
+    const CUSTOMER_UNLOCKS = [
+      { at: 0, key: 'bakery' },
+      { at: 0, key: 'mail' },
+      { at: 0, key: 'collector' },
+      { at: 200, key: 'dessert' },
+      { at: 500, key: 'florist' },
+      { at: 1000, key: 'bookworm' },
+      { at: 3000, key: 'alien' },
+      { at: 5000, key: 'cthulhu' },
+      { at: 10000, key: 'cyborg' },
+      { at: 30000, key: 'hologram' },
+      { at: 50000, key: 'traveler' }
+    ]
+
+    const availableCustomers = (coins) =>
+      CUSTOMER_UNLOCKS.filter((c) => coins >= c.at).map((c) => c.key)
+
+    /** 顾客名字（用于「下一位解锁」提示） */
+    const CUSTOMER_NAMES = {
+      bakery: '面包店猫娘',
+      mail: '邮差猫娘',
+      collector: '收藏家猫娘',
+      dessert: '甜点店猫娘',
+      florist: '花店猫娘',
+      bookworm: '书虫猫娘',
+      alien: '外星商人',
+      cthulhu: '克苏鲁触手客',
+      cyborg: '机械改造人',
+      hologram: '全息投影客',
+      traveler: '时空旅者'
+    }
+    /** 顾客显示尺寸倍率：越高级的顾客越大 */
+    const CUSTOMER_SCALE = {
+      bakery: 1,
+      mail: 1,
+      collector: 1,
+      dessert: 1.05,
+      florist: 1.05,
+      bookworm: 1.1,
+      alien: 1.25,
+      cthulhu: 1.3,
+      cyborg: 1.4,
+      hologram: 1.5,
+      traveler: 1.5
+    }
+
+    /** 一次成交的金额：基础 2–4 金（客流翻倍、单价减半，总收入不变但更热闹），
+     *  收藏家 ×1.5，10% 概率大单 ×2 */
+    const rollCoins = (visitor) => {
+      let amount = 2 + Math.floor(Math.random() * 3)
+      if (visitor === 'collector') amount = Math.round(amount * 1.5)
+      if (Math.random() < 0.1) amount *= 2
+      return amount
+    }
+
+    /** 角色待机时的呼吸浮动 + 气泡弹出 */
+    const KEYFRAMES = `
+@keyframes fish-house-breath {
+  0%, 100% { transform: translate(-50%,-50%) scale(1); }
+  50% { transform: translate(-50%,-52.2%) scale(1.012); }
+}
+@keyframes fish-house-pop {
+  from { opacity: 0; transform: translate(-50%,-86%) scale(0.94); }
+  to { opacity: 1; transform: translate(-50%,-100%) scale(1); }
+}
+@keyframes fish-house-hammer {
+  0%, 100% { transform: translate(-50%,-50%); }
+  28% { transform: translate(-50%,-46.5%); }
+  52% { transform: translate(-50%,-51.2%); }
+}
+@keyframes fish-house-visitor {
+  0% { transform: translate(-190%,-50%); opacity: 0; }
+  12% { transform: translate(-50%,-50%); opacity: 1; }
+  82% { transform: translate(-50%,-50%); opacity: 1; }
+  100% { transform: translate(-190%,-50%); opacity: 0; }
+}
+@keyframes fish-house-coin {
+  0% { opacity: 0; transform: translate(-50%,-50%) scale(.5); }
+  25% { opacity: 1; transform: translate(-50%,-72%) scale(1.12); }
+  100% { opacity: 0; transform: translate(-50%,-135%) scale(.9); }
+}
+`
+
+    /* ---------------------------- 小部件 ---------------------------- */
+
+    function ProgressBar({ ratio, color, height }) {
+      const pct = Math.max(0, Math.min(1, ratio || 0)) * 100
+      return h(
+        'div',
+        {
+          style: {
+            height: height || 6,
+            borderRadius: 999,
+            background: 'rgba(127,127,127,0.25)',
+            overflow: 'hidden',
+            width: '100%'
+          }
+        },
+        h('div', {
+          style: {
+            height: '100%',
+            width: pct + '%',
+            borderRadius: 999,
+            background: color || '#3b9ad9',
+            transition: 'width 600ms linear'
+          }
+        })
+      )
+    }
+
+    /* ---------------------------- 房间 ---------------------------- */
+
+    function Room({ state, items, assets, layout, action, bubble, onHeroClick, config }) {
+      const tierAssets = assets?.tierAssets || {}
+      const hero = assets?.shared?.hero || {}
+      const bg = tierAssets.background
+
+      // 敲打动作两帧交替（有第二帧才启用）
+      const [frame2, setFrame2] = React.useState(false)
+      React.useEffect(() => {
+        if (action !== 'work' || !hero.work2) {
+          setFrame2(false)
+          return
+        }
+        const timer = setInterval(() => setFrame2((v) => !v), 340)
+        return () => clearInterval(timer)
+      }, [action, hero.work2])
+
+      const heroSrc = action === 'work' && frame2 && hero.work2 ? hero.work2 : hero[action] || hero.idle
+
+      // 顾客来访 + 金币成交
+      const [visitor, setVisitor] = React.useState(null)
+      const [showCoin, setShowCoin] = React.useState(false)
+
+      // 顾客只在货架（第一件）完成后才来
+      const stateRef = React.useRef(state)
+      React.useEffect(() => {
+        stateRef.current = state
+      }, [state])
+
+      React.useEffect(() => {
+        let timer = null
+        const schedule = () => {
+          // 基准间隔 = 加速池为空时的顾客间隔（正式 185000 约 3.1 分钟；测试可临时改 10000）
+          // 实际间隔 = 基准 / 当前倍率 —— 池子越满客人来得越勤，
+          // 这样金币速度和家具进度同比例变化，玩家在第 18 档左右刚好解锁完所有顾客。
+          const BASE_CUSTOMER_DELAY = 185000
+          const s0 = stateRef.current || {}
+          const poolMax = config?.poolMax || 100
+          const maxMult = config?.maxMultiplier || 6
+          const ratio = Math.max(0, Math.min(1, (s0.pool || 0) / poolMax))
+          const mult = 1 + (maxMult - 1) * ratio
+          const delay = Math.round(BASE_CUSTOMER_DELAY / mult)
+          timer = setTimeout(() => {
+            const s = stateRef.current
+            // 货架还没做完 → 没人来买，下次再看
+            if (!(s.itemIndex >= 1 || s.capped)) {
+              schedule()
+              return
+            }
+            const coinsNow = stateRef.current.coins || 0
+            const pool = availableCustomers(coinsNow)
+            const who = pick(pool.length ? pool : ['bakery'])
+            setVisitor(who)
+            setTimeout(() => {
+              setShowCoin(true)
+              const amount = rollCoins(who)
+              fetch('/fish-house/coins?add=' + amount, { cache: 'no-store' }).catch(() => {})
+            }, 2000)
+            setTimeout(() => setShowCoin(false), 4200)
+            setTimeout(() => setVisitor(null), 6000)
+            schedule()
+          }, delay)
+        }
+        schedule()
+        return () => {
+          if (timer) clearTimeout(timer)
+        }
+      }, [])
+
+      return h(
+        'div',
+        {
+          style: {
+            position: 'relative',
+            width: '100%',
+            aspectRatio: '5 / 4',
+            borderRadius: 12,
+            overflow: 'hidden',
+            border: '1px solid rgba(127,127,127,0.2)',
+            background: bg
+              ? 'url(' + bg + ') center / cover no-repeat'
+              : 'linear-gradient(180deg, rgba(24,28,38,0.95) 0%, rgba(24,28,38,0.95) 58%, rgba(60,49,35,0.95) 58%, rgba(60,49,35,0.95) 100%)'
+          }
+        },
+
+        h('style', null, KEYFRAMES),
+
+        // 台词气泡
+        bubble
+          ? h(
+              'div',
+              {
+                style: {
+                  position: 'absolute',
+                  left: layout.hero[0] + '%',
+                  top: 'calc(' + layout.hero[1] + '% - 12%)',
+                  transform: 'translate(-50%,-100%)',
+                  maxWidth: '70%',
+                  padding: '5px 10px',
+                  borderRadius: 10,
+                  background: 'rgba(20,22,28,0.86)',
+                  color: '#fff',
+                  fontSize: 11,
+                  lineHeight: 1.45,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  pointerEvents: 'none',
+                  zIndex: 5,
+                  animation: 'fish-house-pop 180ms ease-out'
+                }
+              },
+              bubble
+            )
+          : null,
+
+        // 角色
+        h('img', {
+          src: heroSrc,
+          alt: '',
+          onClick: onHeroClick,
+          style: {
+            position: 'absolute',
+            left: layout.hero[0] + '%',
+            top: (layout.hero[1] + actionOffset(state.tier, action)) + '%',
+            width: layout.hero[2] * 100 + '%',
+            transform: 'translate(-50%,-50%)',
+            animation:
+              action === 'idle' ? 'fish-house-breath 3.2s ease-in-out infinite' : 'none',
+            filter: 'drop-shadow(0 6px 8px rgba(0,0,0,0.45))',
+            cursor: 'pointer',
+            display: heroSrc ? 'block' : 'none',
+            zIndex: 3
+          }
+        }),
+
+        // 6 件家具
+        (items || []).map((item, i) => {
+          const key = ITEM_ORDER[i]
+          const slot = layout[key] || FALLBACK_LAYOUT[key]
+          const src = tierAssets[key]
+          const done = state.capped || i < state.itemIndex
+          const active = !state.capped && i === state.itemIndex
+
+          return h(
+            'div',
+            {
+              key,
+              style: {
+                position: 'absolute',
+                left: slot[0] + '%',
+                top: slot[1] + '%',
+                width: slot[2] * 100 + '%',
+                transform: 'translate(-50%,-50%)',
+                opacity: done || active ? 1 : 0.42,
+                transition: 'opacity 400ms ease'
+              }
+            },
+            h('img', {
+              src,
+              alt: item?.name || '',
+              style: {
+                width: '100%',
+                display: src ? 'block' : 'none',
+                filter: active
+                  ? 'drop-shadow(0 0 8px rgba(87,182,240,0.85)) drop-shadow(0 5px 6px rgba(0,0,0,0.5))'
+                  : 'drop-shadow(0 5px 6px rgba(0,0,0,0.45))'
+              }
+            }),
+            // 没有素材时的占位
+            !src
+              ? h(
+                  'div',
+                  {
+                    style: {
+                      width: '100%',
+                      aspectRatio: '1 / 1',
+                      borderRadius: 8,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 13,
+                      color: '#fff',
+                      background: done ? 'rgba(78,201,160,0.5)' : 'rgba(87,182,240,0.35)'
+                    }
+                  },
+                  String(i + 1)
+                )
+              : null,
+            // 进行中的物品加一条细进度
+            active
+              ? h(
+                  'div',
+                  { style: { width: '88%', margin: '4px auto 0' } },
+                  h(ProgressBar, { ratio: state.itemProgress, color: '#57b6f0', height: 3 })
+                )
+              : null
+          )
+        }),
+
+        // 来访的猫娘顾客
+        visitor
+          ? h('img', {
+              src: (assets?.shared?.customers || {})[visitor],
+              alt: '',
+              style: {
+                position: 'absolute',
+                left: '19%',
+                top: '71%',
+                height: 29 * (CUSTOMER_SCALE[visitor] || 1) + '%',
+                width: 'auto',
+                transform: 'translate(-50%,-50%)',
+                animation: 'fish-house-visitor 6s ease-in-out forwards',
+                filter: 'drop-shadow(0 5px 7px rgba(0,0,0,0.45))',
+                pointerEvents: 'none',
+                zIndex: 4
+              }
+            })
+          : null,
+
+        // 成交金币
+        showCoin
+          ? h('img', {
+              src: (assets?.shared?.fx || {}).coin,
+              alt: '',
+              style: {
+                position: 'absolute',
+                left: '34%',
+                top: '64%',
+                width: '11%',
+                transform: 'translate(-50%,-50%)',
+                animation: 'fish-house-coin 2.2s ease-out forwards',
+                pointerEvents: 'none',
+                zIndex: 6
+              }
+            })
+          : null
+      )
+    }
+
+    /* ---------------------------- 主视图 ---------------------------- */
+
+    function HouseView() {
+      const [data, setData] = React.useState(null)
+      const [error, setError] = React.useState(null)
+      const [assets, setAssets] = React.useState(null)
+      const [assetsTier, setAssetsTier] = React.useState(null)
+
+      React.useEffect(() => {
+        let alive = true
+        const load = async () => {
+          try {
+            const res = await fetch(STATE_URL, { cache: 'no-store' })
+            if (!res.ok) throw new Error('HTTP ' + res.status)
+            const json = await res.json()
+            if (alive) {
+              setData(json)
+              setError(null)
+            }
+          } catch (err) {
+            if (alive) setError(String(err?.message || err))
+          }
+        }
+        load()
+        const timer = setInterval(load, REFRESH_MS)
+        return () => {
+          alive = false
+          clearInterval(timer)
+        }
+      }, [])
+
+      // 档位变化时拉一次素材（Host 侧有缓存）
+      React.useEffect(() => {
+        const tier = data?.state?.tier
+        if (!tier || assetsTier === tier) return
+        let alive = true
+        fetch(ASSET_URL + '?tier=' + tier, { cache: 'no-store' })
+          .then((r) => r.json())
+          .then((j) => {
+            if (alive) {
+              setAssets(j)
+              setAssetsTier(tier)
+            }
+          })
+          .catch(() => {})
+        return () => {
+          alive = false
+        }
+      }, [data?.state?.tier, assetsTier])
+
+      // 角色动作与台词
+      const [action, setAction] = React.useState('idle')
+      const [bubble, setBubble] = React.useState('')
+      const actionTimer = React.useRef(null)
+      const bubbleTimer = React.useRef(null)
+      const prevItem = React.useRef(null)
+      const actionRef = React.useRef('idle')
+      const lastTouch = React.useRef(Date.now())
+
+      const setAct = (name) => {
+        actionRef.current = name
+        setAction(name)
+      }
+
+      const playAction = (name, ms = 1800) => {
+        setAct(name)
+        if (actionTimer.current) clearTimeout(actionTimer.current)
+        actionTimer.current = setTimeout(() => setAct('idle'), ms)
+      }
+
+      const say = (text, ms = 3000) => {
+        setBubble(text)
+        if (bubbleTimer.current) clearTimeout(bubbleTimer.current)
+        bubbleTimer.current = setTimeout(() => setBubble(''), ms)
+      }
+
+      // 换完一件 → 欢呼 + 台词
+      React.useEffect(() => {
+        const idx = data?.state?.itemIndex
+        if (prevItem.current !== null && idx !== undefined && idx !== prevItem.current && idx > 0) {
+          lastTouch.current = Date.now()
+          playAction('hold', 2200)
+          say(pick(TALK.done), 2800)
+        }
+        prevItem.current = idx ?? null
+      }, [data?.state?.itemIndex])
+
+      // 随机"干点活"：每 15 秒检查，40% 概率蹲下来敲一会儿
+      React.useEffect(() => {
+        const timer = setInterval(() => {
+          if (actionRef.current !== 'idle') return
+          if (Math.random() < 0.4) {
+            setAct('work')
+            setTimeout(() => {
+              if (actionRef.current === 'work') setAct('idle')
+            }, 60000)
+          }
+        }, 15000)
+        return () => clearInterval(timer)
+      }, [])
+
+      // 10 分钟没人理 → 坐下打盹
+      React.useEffect(() => {
+        const timer = setInterval(() => {
+          if (actionRef.current === 'idle' && Date.now() - lastTouch.current > 10 * 60 * 1000) {
+            setAct('rest')
+          }
+        }, 30000)
+        return () => clearInterval(timer)
+      }, [])
+
+      // 点击角色 → 招手 + 台词
+      const onHeroClick = () => {
+        lastTouch.current = Date.now()
+        const tier = data?.state?.tier
+        const tierLines = TALK['tier' + tier] || []
+        const pool = Math.random() < 0.4 && tierLines.length ? tierLines : TALK.click
+        playAction('welcome', 1600)
+        say(pick(pool))
+      }
+
+      if (error) {
+        return h('div', { style: { padding: 16, fontSize: 13, opacity: 0.8 } }, '小窝的门打不开了：' + error)
+      }
+      if (!data) {
+        return h('div', { style: { padding: 16, fontSize: 13, opacity: 0.6 } }, '推开门中…')
+      }
+
+      const { state, tierName, tierDesc, items, totalTiers, itemsPerTier, config } = data
+      const done = state.capped ? itemsPerTier : state.itemIndex
+      const overall = (done + (state.capped ? 0 : Math.min(1, state.itemProgress || 0))) / itemsPerTier
+      const poolRatio = (state.pool || 0) / (config?.poolMax || 100)
+      const mult = 1 + ((config?.maxMultiplier || 6) - 1) * Math.max(0, Math.min(1, poolRatio))
+      const layout = layoutFor(state.tier)
+      const coinsNow = state.coins || 0
+      const nextUnlock = CUSTOMER_UNLOCKS.find((c) => c.at > coinsNow)
+
+      return h(
+        'div',
+        {
+          style: {
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+            padding: 14,
+            height: '100%',
+            boxSizing: 'border-box',
+            overflowY: 'auto'
+          }
+        },
+        h(
+          'div',
+          null,
+          h(
+            'div',
+            { style: { display: 'flex', alignItems: 'baseline', gap: 8 } },
+            h('div', { style: { fontSize: 16, fontWeight: 700 } }, tierName),
+            h('div', { style: { fontSize: 10, opacity: 0.5 } }, `第 ${state.tier}/${totalTiers} 档`)
+          ),
+          tierDesc
+            ? h('div', { style: { fontSize: 11, opacity: 0.55, marginTop: 3, lineHeight: 1.5 } }, tierDesc)
+            : null
+        ),
+
+        h(Room, { state, items, assets, layout, action, bubble, onHeroClick, config }),
+
+        // 进度：紧贴房间图下方
+        h(
+          'div',
+          null,
+          h(
+            'div',
+            {
+              style: {
+                display: 'flex',
+                justifyContent: 'space-between',
+                fontSize: 10,
+                opacity: 0.65,
+                marginBottom: 4
+              }
+            },
+            h('span', null, `这一档 ${done}/${itemsPerTier} 件`),
+            h('span', null, `${Math.floor(overall * 100)}%`)
+          ),
+          h(ProgressBar, { ratio: overall, height: 7 })
+        ),
+
+        // 房子外观：大图 + 下方说明
+        h(
+          'div',
+          { style: { marginTop: 2 } },
+          assets?.tierAssets?.house
+            ? h('img', {
+                src: assets.tierAssets.house,
+                alt: '',
+                style: {
+                  width: '32%',
+                  display: 'block',
+                  margin: '0 auto',
+                  borderRadius: 10,
+                  background: 'rgba(255,255,255,0.035)',
+                  border: '1px solid rgba(255,255,255,0.06)',
+                  filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.35))'
+                }
+              })
+            : h(
+                'div',
+                {
+                  style: {
+                    width: '32%',
+                    margin: '0 auto',
+                    aspectRatio: '4 / 3',
+                    borderRadius: 10,
+                    background: 'rgba(255,255,255,0.04)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 20,
+                    opacity: 0.3
+                  }
+                },
+                '🏠'
+              ),
+          h(
+            'div',
+            { style: { marginTop: 8 } },
+            h('div', { style: { fontSize: 11, fontWeight: 600, marginBottom: 3 } }, '从外面看'),
+            h(
+              'div',
+              { style: { fontSize: 10, lineHeight: 1.55, opacity: 0.55 } },
+              data.tierHouse || tierDesc || '这栋房子的样子，还在路上'
+            )
+          )
+        ),
+
+        h(
+          'div',
+          { style: { marginTop: 'auto', paddingTop: 6 } },
+          h(
+            'div',
+            {
+              style: {
+                display: 'flex',
+                justifyContent: 'space-between',
+                fontSize: 10,
+                opacity: 0.7,
+                marginBottom: 4
+              }
+            },
+            h('span', null, `💰 累计 ${state.coins || 0} 金`),
+            h('span', { style: { opacity: 0.7 } }, '做点小生意')
+          ),
+          h(
+            'div',
+            { style: { fontSize: 9, opacity: 0.5, marginBottom: 6, lineHeight: 1.4 } },
+            nextUnlock
+              ? `下一位顾客：${CUSTOMER_NAMES[nextUnlock.key] || nextUnlock.key}（再攒 ${nextUnlock.at - (state.coins || 0)} 金）`
+              : '全部 11 位顾客都认识啦'
+          ),
+          h(
+            'div',
+            {
+              style: {
+                display: 'flex',
+                justifyContent: 'space-between',
+                fontSize: 10,
+                opacity: 0.7,
+                marginBottom: 4
+              }
+            },
+            h('span', null, `加速池 ${Math.round(state.pool || 0)}/${config?.poolMax || 100}`),
+            h('span', { style: { color: '#f0a63c' } }, `${mult.toFixed(1)}x`)
+          ),
+          h(ProgressBar, { ratio: poolRatio, color: '#f0a63c', height: 5 }),
+          h(
+            'div',
+            { style: { fontSize: 9, opacity: 0.45, lineHeight: 1.6, marginTop: 3 } },
+            `聊一句 +${config?.poolPerTurn || 20}　·　${config?.secondsPerItem || 12} 秒/件`
+          )
+        ),
+
+        state.capped
+          ? h(
+              'div',
+              { style: { fontSize: 10, opacity: 0.55, textAlign: 'center', paddingBottom: 2 } },
+              '二十档全都换完了，她现在住得可舒服了。'
+            )
+          : null
+      )
+    }
+
+    /* ---------------------------- 注册 ---------------------------- */
+
+    return {
+      inject: ['slots'],
+      apply(ctx) {
+        try {
+          ctx.slots.inject('sidebar.right.pane.tab', () =>
+            ctx.slots.register({ name: 'sidebar.right.pane.tab', key: TAB_ID }, HouseView)
+          )
+        } catch (error) {
+          console.error('[dsh-fish-house] 房间界面注册失败', error)
+        }
+
+        try {
+          ctx.inject(['sidebarRightTabs'], (owner) => {
+            const sidebarTabs = owner.get ? owner.get('sidebarRightTabs') : undefined
+            if (!sidebarTabs || typeof sidebarTabs.register !== 'function') return
+            owner.effect(() =>
+              sidebarTabs.register({
+                id: TAB_ID,
+                kind: TAB_KIND,
+                priority: 'extension',
+                title: () => '大肥鱼的小窝',
+                guide: [
+                  {
+                    id: 'home',
+                    order: 120,
+                    title: () => '大肥鱼的小窝',
+                    description: () => '看看她今天过得怎么样'
+                  }
+                ]
+              })
+            )
+          })
+        } catch (error) {
+          console.error('[dsh-fish-house] tab 类型注册失败', error)
+        }
+      }
+    }
+  }
+})

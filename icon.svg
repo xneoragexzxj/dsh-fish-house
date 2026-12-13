@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="大肥鱼的小窝">
+  <rect width="64" height="64" rx="14" fill="#12324a"/>
+  <path d="M10 31 L32 11 L54 31" fill="#3b9ad9"/>
+  <rect x="15" y="30" width="34" height="23" rx="3" fill="#eaf6ff"/>
+  <rect x="28" y="38" width="8" height="15" rx="4" fill="#3b9ad9"/>
+  <path d="M40 44 c4 -6 10 -6 12 -2 c-4 6 -10 6 -12 2z" fill="#3b9ad9"/>
+  <path d="M21 35 h5 v5 h-5z M38 35 h5 v5 h-5z" fill="#ffd166"/>
+</svg>
