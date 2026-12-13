@@ -356,6 +356,28 @@ python tools/flatten_ceiling.py \
 - `.gitignore` 里也排除了它们（GitHub 整仓下载同样不含）
 - `tools/aligned/` 移走后，`align_rooms.py` / `iso_compose.py` / `preview_layout.py` 的路径都改过了，出图流程照旧
 
+## 包名为什么叫 dsh-bigfish-house（2026-12-13 改的）
+
+第一次发布 npm 时 `npm publish` 触发了 npm 的 Staged Publishing：包名 `dsh-fish-house` 被一个
+**公开的 `0.0.0-stage` 占位空包**占住了，真实版本卡在待审批队列；而删掉占位包
+（`npm unpublish`）也要 2FA，走不通。
+
+插件市场读插件时**优先用 npm 上的同名包**，所以如果继续用 `dsh-fish-house`，
+市场会装到那个空壳。于是把包名改成 **`dsh-bigfish-house`**（npm 上无人占用）：
+
+- 市场读 GitHub 上的 `package.json` → 发现 `dsh-bigfish-house` → npm 上没有 → **回退到 GitHub 源码安装** ✓
+- 以后 npm 能用了，随时可以改回来再发
+
+**只改了「npm 包名」相关的东西**，DSH 内部标识一律没动（避免存档/标签页状态错乱）：
+
+| 改了的 | 没动的 |
+|---|---|
+| `package.json` 的 `name` | `index.js` / `client.js` 里的 `dsh-fish-house` 日志标签、route 描述 |
+| `cordis.patch.yml` 的 `name` | `client.js` 的 `id: 'dsh-fish-house'`（bundle id）|
+| `README.md` 标题 | `TAB_ID = 'dsh-fish-house'`（标签页 key）|
+| `profiles/desktop/package.json` 的依赖名 + bundles 列表 | patch 里的 `id: fish-house`（插件 id）|
+| `profiles/desktop/node_modules/` 的目录链接 | 存档 `$DSH_HOME/fish-home/state.json` |
+
 ## 后续可选（2026-12-12 记录）
 
 1. **GitHub 这步先跳过**（本机没装 git）：仓库建好后再 `git init` 推上去即可，

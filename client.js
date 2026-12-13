@@ -1,5 +1,6 @@
 window.__ModuleLoader__.load({
-  id: 'dsh-fish-house',
+  // 模块 id 必须等于 package.json 的 name（DSH 靠它把浏览器模块和包对应起来）
+  id: 'dsh-bigfish-house',
   factory(require) {
     const React = require('react')
     const h = React.createElement
