@@ -320,9 +320,10 @@ python tools/flatten_ceiling.py \
 3. ComfyUI 不接 Studio / 多模型对比
 
 **风格问题（重要）**：现有素材是 Seedream 的「高细节伪像素」，而本机的 `pixel-art-xl`
-出的是 GBA 那种「真像素」（官方要求 downscale 8 倍）。建议换 **HD Pixelized Art**
-（Civitai 536161，SDXL，触发词 `p1x3l`，强度 0.7–1.4，CFG 3 / 20 步 / 无 refiner），
-它做的是「高分辨率像素化」，更接近 Seedream 的效果。
+出的是 GBA 那种「真像素」（官方要求 downscale 8 倍）。已下载 **HD Pixelized Art**
+到 `D:\Comfy-Desktop\ComfyUI-Shared\models\loras\pixel-V2-xl1024-v5a-0__p1x3l.safetensors`
+（217.9 MB，SHA256 校验通过）：SDXL，触发词 `p1x3l`，强度 0.7–1.4，CFG 3 / 20 步 / 无 refiner，
+它做的是「高分辨率像素化」，更接近 Seedream 的效果（**还没实测过**，1.1.0 用之前先出几张对比）。
 不管用哪个 LoRA，都要过同一套后处理管线才能风格统一：**降采样 → 限色 → 最近邻放大**
 （已写好 `tools/pixelize.py`）。
 
