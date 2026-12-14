@@ -348,6 +348,9 @@ window.__ModuleLoader__.load({
     const pick = (list) => list[Math.floor(Math.random() * list.length)]
 
     /** 顾客解锁表：累计金币达到 at 才可能出现 */
+    // 后 3 位门槛抬高了（10000→15000、30000→45000、50000→75000）：
+    // 现在高级顾客出手更阔气，门槛不动的话第 12 档就把 11 位全认完了。
+    // 抬完大约第 18 档前后解锁完，和家具进度基本同步。
     const CUSTOMER_UNLOCKS = [
       { at: 0, key: 'bakery' },
       { at: 0, key: 'mail' },
@@ -357,9 +360,9 @@ window.__ModuleLoader__.load({
       { at: 1000, key: 'bookworm' },
       { at: 3000, key: 'alien' },
       { at: 5000, key: 'cthulhu' },
-      { at: 10000, key: 'cyborg' },
-      { at: 30000, key: 'hologram' },
-      { at: 50000, key: 'traveler' }
+      { at: 15000, key: 'cyborg' },
+      { at: 45000, key: 'hologram' },
+      { at: 75000, key: 'traveler' }
     ]
 
     const availableCustomers = (coins) =>
@@ -409,11 +412,11 @@ window.__ModuleLoader__.load({
       traveler: 4
     }
 
-    /** 一次成交的金额：基础 1–3 金 × 顾客倍率，10% 概率大单 ×2。
-     *  （基础从 2–4 降到 1–3，是为了给顾客倍率腾出空间——总期望基本不变，
-     *   但让后期解锁的高级客人给得更多） */
+    /** 一次成交的金额：基础 2–4 金 × 顾客倍率，10% 概率大单 ×2。
+     *  基础金额保持 2–4（不压前期），收入增长靠"高级客人给得更多"来体现，
+     *  配合后段门槛抬高，整体节奏和家具进度保持同步。 */
     const rollCoins = (visitor) => {
-      let amount = 1 + Math.floor(Math.random() * 3)
+      let amount = 2 + Math.floor(Math.random() * 3)
       amount = Math.max(1, Math.round(amount * (CUSTOMER_PAY[visitor] || 1)))
       if (Math.random() < 0.1) amount *= 2
       return amount
