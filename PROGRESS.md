@@ -249,9 +249,12 @@ python tools/flatten_ceiling.py \
 - [x] **GitHub 仓库已建好并推送**：https://github.com/xneoragexzxj/dsh-fish-house
 - [x] **已向 awesome-dsh-plugin 提交 PR**：**#22920**（2026-12-14 13:27）
       https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22920
-      状态：Open · 1 commit · 1 file (+6) · **Checks 0（等维护者批准运行 CI）** · 等人工审核
+      状态：Open · 2 commits · 1 file (+7) · **CI 已运行：`PR check` 没跑，`Repository config guard` 报 "No checks ran"（失败）**
 
-> PR 之后就是排队等维护者：他们要先批准跑 CI，再人工核对代码与描述，通常几天。
+> **当前卡点**：首次贡献者的 PR，GitHub 不会自动跑 Actions，需要维护者点批准。
+> 已按 CI 的提示推了一个空行 commit 重试（head `48ef1ec`），仍然 0 个 check。
+> 已在 PR 下留言请维护者批准/重跑 workflow（2026-12-14 21:xx）。
+> 接下来只能等维护者：批准 CI → PR check 通过 → 人工审核代码 → 合并 → 市场收录。
 > 期间**不要重复提 PR、不要催**；如果又改了代码，推到 GitHub 会自动出现在这个 PR 里。
 
 ## 上架前的最后两步
