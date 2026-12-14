@@ -394,11 +394,27 @@ window.__ModuleLoader__.load({
       traveler: 1.5
     }
 
-    /** 一次成交的金额：基础 2–4 金（客流翻倍、单价减半，总收入不变但更热闹），
-     *  收藏家 ×1.5，10% 概率大单 ×2 */
+    /** 顾客出手的倍率：越往后解锁的客人越阔气，让"解锁新顾客"有实际回报 */
+    const CUSTOMER_PAY = {
+      bakery: 1,
+      mail: 1,
+      collector: 1.5,
+      dessert: 1.2,
+      florist: 1.2,
+      bookworm: 1.5,
+      alien: 1.5,
+      cthulhu: 2,
+      cyborg: 2,
+      hologram: 2.5,
+      traveler: 4
+    }
+
+    /** 一次成交的金额：基础 1–3 金 × 顾客倍率，10% 概率大单 ×2。
+     *  （基础从 2–4 降到 1–3，是为了给顾客倍率腾出空间——总期望基本不变，
+     *   但让后期解锁的高级客人给得更多） */
     const rollCoins = (visitor) => {
-      let amount = 2 + Math.floor(Math.random() * 3)
-      if (visitor === 'collector') amount = Math.round(amount * 1.5)
+      let amount = 1 + Math.floor(Math.random() * 3)
+      amount = Math.max(1, Math.round(amount * (CUSTOMER_PAY[visitor] || 1)))
       if (Math.random() < 0.1) amount *= 2
       return amount
     }
