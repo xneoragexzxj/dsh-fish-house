@@ -448,6 +448,13 @@ window.__ModuleLoader__.load({
   25% { opacity: 1; transform: translate(-50%,-72%) scale(1.12); }
   100% { opacity: 0; transform: translate(-50%,-135%) scale(.9); }
 }
+@keyframes fish-house-tier {
+  0% { opacity: 0; transform: translateY(-42%) scale(.92); }
+  10% { opacity: 1; transform: translateY(-50%) scale(1.05); }
+  20% { transform: translateY(-50%) scale(1); }
+  82% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-52%) scale(1.02); }
+}
 `
 
     /* ---------------------------- 小部件 ---------------------------- */
@@ -479,7 +486,7 @@ window.__ModuleLoader__.load({
 
     /* ---------------------------- 房间 ---------------------------- */
 
-    function Room({ state, items, assets, layout, action, bubble, onHeroClick, config }) {
+    function Room({ state, items, assets, layout, action, bubble, onHeroClick, config, celebrate }) {
       const tierAssets = assets?.tierAssets || {}
       const hero = assets?.shared?.hero || {}
       const bg = tierAssets.background
@@ -564,6 +571,51 @@ window.__ModuleLoader__.load({
         },
 
         h('style', null, KEYFRAMES),
+
+        // 换档时的庆祝横幅（3.6 秒后由上层清掉）
+        celebrate
+          ? h(
+              'div',
+              {
+                style: {
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  textAlign: 'center',
+                  pointerEvents: 'none',
+                  zIndex: 20,
+                  animation: 'fish-house-tier 3.6s ease-out forwards'
+                }
+              },
+              h(
+                'div',
+                {
+                  style: {
+                    fontSize: 11,
+                    letterSpacing: 3,
+                    color: '#f0a63c',
+                    textShadow: '0 2px 8px rgba(0,0,0,0.95)',
+                    marginBottom: 2
+                  }
+                },
+                '新的一段生活'
+              ),
+              h(
+                'div',
+                {
+                  style: {
+                    fontSize: 20,
+                    fontWeight: 800,
+                    color: '#fff',
+                    textShadow: '0 2px 14px rgba(0,0,0,0.95), 0 0 26px rgba(87,182,240,0.85)'
+                  }
+                },
+                `第 ${celebrate.tier} 档 · ${celebrate.name}`
+              )
+            )
+          : null,
 
         // 台词气泡
         bubble
@@ -827,6 +879,22 @@ window.__ModuleLoader__.load({
         prevItem.current = idx ?? null
       }, [data?.state?.itemIndex])
 
+      // 升档 → 房间中央弹一次庆祝横幅（3.6 秒后自动消失）
+      const [celebrate, setCelebrate] = React.useState(null)
+      const prevTier = React.useRef(null)
+      React.useEffect(() => {
+        const tier = data?.state?.tier
+        if (tier === undefined) return
+        if (prevTier.current !== null && tier !== prevTier.current && tier > prevTier.current) {
+          setCelebrate({ tier, name: data.tierName || `第 ${tier} 档` })
+          lastTouch.current = Date.now()
+          const timer = setTimeout(() => setCelebrate(null), 3800)
+          prevTier.current = tier
+          return () => clearTimeout(timer)
+        }
+        prevTier.current = tier
+      }, [data?.state?.tier])
+
       // 随机"干点活"：每 15 秒检查，40% 概率蹲下来敲一会儿
       React.useEffect(() => {
         const timer = setInterval(() => {
@@ -904,7 +972,24 @@ window.__ModuleLoader__.load({
             : null
         ),
 
-        h(Room, { state, items, assets, layout, action, bubble, onHeroClick, config }),
+        h(Room, { state, items, assets, layout, action, bubble, onHeroClick, config, celebrate }),
+
+        // 新玩家引导：早期档位、还没换完第一件时，说清楚"家具会自己变"
+        state.tier <= 3 && !state.capped && state.itemIndex === 0
+          ? h(
+              'div',
+              {
+                style: {
+                  fontSize: 10,
+                  opacity: 0.5,
+                  textAlign: 'center',
+                  lineHeight: 1.6,
+                  marginTop: -2
+                }
+              },
+              '家具会自己慢慢换好，不用管她 —— 每件约 8 小时，聊天攒加速能更快'
+            )
+          : null,
 
         // 进度：紧贴房间图下方
         h(
