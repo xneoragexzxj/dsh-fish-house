@@ -71,7 +71,8 @@ function freshKids() {
       tierNow: 1, // 这一趟实际去的档位
       mode: 'adv', // 'adv' 冒险中 | 'rest' 休息中
       advElapsed: 0,
-      plan: null // null = 还没排班；数组 = 本趟剩余的战斗时间点（秒）
+      plan: null, // null = 还没排班；数组 = 本趟剩余的战斗时间点（秒）
+      returnedAt: 0 // 上次「被打回来 / 生命耗尽回来」的时刻（前端播互动动画用）
     }
   }
   return out
@@ -188,7 +189,8 @@ function loadState() {
         tierNow,
         mode: cur.mode === 'rest' ? 'rest' : 'adv',
         advElapsed: legacy ? 0 : Math.max(0, Number(cur.advElapsed) || 0),
-        plan
+        plan,
+        returnedAt: legacy ? 0 : Math.max(0, Number(cur.returnedAt) || 0)
       }
     }
     state.kids = kids
@@ -379,7 +381,7 @@ function kidFight(state, kid, kidDef) {
 }
 
 /** 推进三小只 dt 秒 */
-function stepKids(state, dtSec) {
+function stepKids(state, dtSec, now = Date.now()) {
   const dtMin = dtSec / 60
   for (const def of KIDS) {
     const kid = state.kids[def.id]
@@ -398,6 +400,7 @@ function stepKids(state, dtSec) {
         kid.mode = 'rest'
         kid.advElapsed = 0
         kid.plan = []
+        kid.returnedAt = now
       }
     } else {
       kid.hp = Math.min(kid.vitality, kid.hp + kid.vitality * 0.1 * dtMin)
@@ -466,7 +469,7 @@ function settle(state, cfg, now = Date.now()) {
     }
 
     // 三小只冒险：生命消耗/恢复、战斗、成长、掉碎片
-    stepKids(state, dt)
+    stepKids(state, dt, now)
   }
 
   state.lastSettledAt = now
@@ -797,7 +800,7 @@ export function apply(ctx, config = {}) {
     const loadShared = (tierNumber) => {
       const key = `__shared_${tierNumber}`
       if (assetCache.has(key)) return assetCache.get(key)
-      const out = { hero: {}, customers: {}, fx: {}, kids: {}, loot: {} }
+      const out = { hero: {}, customers: {}, fx: {}, kids: {}, kidsRest: {}, loot: {} }
       // 角色按档存放：assets/hero/t1、t5、t12
       const heroDir = join(HERE, 'assets', 'hero', `t${tierNumber}`)
       const heroDirFallback = join(HERE, 'assets', 'hero', 't1')
@@ -819,6 +822,8 @@ export function apply(ctx, config = {}) {
       for (const k of KIDS) {
         const data = readWebp(join(HERE, 'assets', 'kids', `${k.id}.webp`))
         if (data) out.kids[k.id] = data
+        const rest = readWebp(join(HERE, 'assets', 'kids', `rest-${k.id}.webp`))
+        if (rest) out.kidsRest[k.id] = rest
       }
       for (const item of LOOT) {
         const data = readWebp(join(HERE, 'assets', 'loot', `${item.id}.webp`))

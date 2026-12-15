@@ -462,6 +462,14 @@ window.__ModuleLoader__.load({
   82% { opacity: 1; }
   100% { opacity: 0; transform: translateY(-52%) scale(1.02); }
 }
+@keyframes fish-house-return {
+  0% { opacity: 0; transform: translate(-190%,-50%); }
+  12% { opacity: 1; transform: translate(-50%,-50%); }
+  26% { transform: translate(-50%,-58%); }
+  40% { transform: translate(-50%,-50%); }
+  80% { opacity: 1; transform: translate(-50%,-50%); }
+  100% { opacity: 0; transform: translate(-50%,-62%); }
+}
 `
 
     /* ---------------------------- 小部件 ---------------------------- */
@@ -493,7 +501,7 @@ window.__ModuleLoader__.load({
 
     /* ---------------------------- 房间 ---------------------------- */
 
-    function Room({ state, items, assets, layout, action, bubble, onHeroClick, config, celebrate, loot }) {
+    function Room({ state, items, assets, layout, action, bubble, onHeroClick, config, celebrate, loot, returning }) {
       const tierAssets = assets?.tierAssets || {}
       const hero = assets?.shared?.hero || {}
       const bg = tierAssets.background
@@ -652,6 +660,26 @@ window.__ModuleLoader__.load({
             zIndex: 3
           }
         }),
+
+        // 小朋友被打回家：在画面里跑到大肥鱼身边打个招呼，然后淡出
+        returning
+          ? h('img', {
+              key: 'return-' + returning.at,
+              src: (assets?.shared?.kids || {})[returning.kidId],
+              alt: '',
+              style: {
+                position: 'absolute',
+                left: Math.max(10, Math.min(90, layout.hero[0] - 34)) + '%',
+                top: layout.hero[1] + 2 + '%',
+                width: '11%',
+                transform: 'translate(-50%,-50%)',
+                animation: 'fish-house-return 3.6s ease-in-out forwards',
+                filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.5))',
+                pointerEvents: 'none',
+                zIndex: 4
+              }
+            })
+          : null,
 
         // 6 件家具
         (items || []).map((item, i) => {
@@ -955,6 +983,40 @@ window.__ModuleLoader__.load({
         prevTier.current = tier
       }, [data?.state?.tier])
 
+      // 小朋友被打回家 → 房间里互动一下（大肥鱼招手 + 说话），然后淡去
+      const [returning, setReturning] = React.useState(null)
+      const prevReturns = React.useRef({})
+      const primedReturns = React.useRef(false)
+      React.useEffect(() => {
+        const kids = data?.state?.kids
+        if (!kids) return
+        if (!primedReturns.current) {
+          primedReturns.current = true
+          for (const id of ['warrior', 'mage', 'ranger']) {
+            prevReturns.current[id] = (kids[id] && kids[id].returnedAt) || 0
+          }
+          return
+        }
+        for (const id of ['warrior', 'mage', 'ranger']) {
+          const r = (kids[id] && kids[id].returnedAt) || 0
+          if (r && r !== prevReturns.current[id]) {
+            prevReturns.current[id] = r
+            setReturning({ kidId: id, at: r })
+          } else if (!r) {
+            prevReturns.current[id] = 0
+          }
+        }
+      }, [data?.state?.kids])
+
+      React.useEffect(() => {
+        if (!returning) return
+        lastTouch.current = Date.now()
+        playAction('welcome', 1600)
+        say(pick(TALK.click), 2600)
+        const timer = setTimeout(() => setReturning(null), 3600)
+        return () => clearTimeout(timer)
+      }, [returning])
+
       // 随机"干点活"：每 15 秒检查，40% 概率蹲下来敲一会儿
       React.useEffect(() => {
         const timer = setInterval(() => {
@@ -1048,7 +1110,7 @@ window.__ModuleLoader__.load({
             : null
         ),
 
-        h(Room, { state, items, assets, layout, action, bubble, onHeroClick, config, celebrate, loot: data.loot }),
+        h(Room, { state, items, assets, layout, action, bubble, onHeroClick, config, celebrate, loot: data.loot, returning }),
 
         // 新玩家引导：早期档位、还没换完第一件时，说清楚"家具会自己变"
         state.tier <= 3 && !state.capped && state.itemIndex === 0
@@ -1149,6 +1211,9 @@ window.__ModuleLoader__.load({
               const hp = k.hp ?? k.vitality ?? 0
               const vital = k.vitality ?? 0
               const resting = k.mode === 'rest'
+              const justBack = returning && returning.kidId === kid.id
+              const restingNow = resting && !justBack
+              const lowHp = vital > 0 && hp / vital < 0.2
               const tierNow = k.tierNow || state.tier
               const picked = kidPicker === kid.id
               return h(
@@ -1169,14 +1234,19 @@ window.__ModuleLoader__.load({
                   }
                 },
                 h('img', {
-                  src: (assets?.shared?.kids || {})[kid.id],
+                  src:
+                    (restingNow && (assets?.shared?.kidsRest || {})[kid.id]) ||
+                    (assets?.shared?.kids || {})[kid.id],
                   alt: kid.name,
                   style: {
                     width: '38%',
                     maxWidth: 64,
                     flexShrink: 0,
                     display: 'block',
-                    opacity: resting ? 0.6 : 1
+                    opacity: restingNow ? 0.8 : 1,
+                    filter: lowHp
+                      ? 'drop-shadow(0 0 5px rgba(255,70,70,0.85)) saturate(1.4) hue-rotate(-10deg)'
+                      : 'none'
                   }
                 }),
                 h(
@@ -1185,11 +1255,11 @@ window.__ModuleLoader__.load({
                   h(
                     'div',
                     { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 4 } },
-                    h('span', { style: { fontSize: 9, fontWeight: 600, opacity: 0.85 } }, kid.name),
+                    h('span', { style: { fontSize: 9, fontWeight: 600, opacity: 0.85 } }, lowHp ? kid.name + ' 🩹' : kid.name),
                     h(
                       'span',
                       { style: { fontSize: 8, opacity: 0.55, whiteSpace: 'nowrap' } },
-                      `${resting ? '休息' : '冒险'} · 第${tierNow}档`
+                      `${restingNow ? '休息' : '冒险'} · 第${tierNow}档`
                     )
                   ),
                   h(

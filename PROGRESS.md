@@ -521,6 +521,11 @@ description:
 - 前端：生命力显示「当前/上限」；未集齐的战利品显示半透明影子；tooltip 显示 `碎片 x/10`
 - 测试：`test/adventure.mjs`（初始状态、成长、碎片、档位接口）
 
+**休息表现（2026-12-16）**
+- 休息立绘：`assets/kids/rest-{warrior,mage,ranger}.webp`（Seedream 生成，400px 透明底）
+- 低血量（< 20%）图标泛红 + 🩹
+- 被打回家（`kids[].returnedAt` 变更）→ 房间画面里小朋友跑到大肥鱼旁边互动（`fish-house-return` 动画 3.6s）→ 淡出，随后面板立绘换成休息图
+
 ## 三小只面板（2026-12-15 开始）
 
 - `state.kids`：`warrior / mage / ranger` 各带 `power`（战斗力）/ `defense`（防御力）/ `vitality`（活力），初始值在 `index.js` 的 `KIDS`；老存档会补默认值
