@@ -515,6 +515,8 @@ window.__ModuleLoader__.load({
       // 页面关着/切走也会来客人；这里只负责：轮询到新的 lastVisitor 时播一遍动画
       const [visitor, setVisitor] = React.useState(null)
       const [showCoin, setShowCoin] = React.useState(false)
+      // 战利品悬停提示：用自定义 tooltip（原生 title 属性有 ~1 秒延迟）
+      const [hoverLoot, setHoverLoot] = React.useState(null)
       const seenVisitor = React.useRef(null)
 
       React.useEffect(() => {
@@ -783,7 +785,8 @@ window.__ModuleLoader__.load({
               key: item.id,
               src: (assets?.shared?.loot || {})[item.id],
               alt: item.name,
-              title: `${item.name} — ${item.desc}`,
+              onMouseEnter: () => setHoverLoot(item),
+              onMouseLeave: () => setHoverLoot(null),
               style: {
                 position: 'absolute',
                 left: pos.x + '%',
@@ -798,7 +801,35 @@ window.__ModuleLoader__.load({
               }
             })
           })
-        )
+        ),
+
+        // 战利品悬停提示（固定在画面底部中央，避免靠边被裁）
+        hoverLoot
+          ? h(
+              'div',
+              {
+                style: {
+                  position: 'absolute',
+                  left: '50%',
+                  bottom: '4%',
+                  transform: 'translateX(-50%)',
+                  padding: '5px 10px',
+                  borderRadius: 8,
+                  background: 'rgba(15,17,24,0.93)',
+                  border: '1px solid rgba(255,255,255,0.18)',
+                  color: '#fff',
+                  fontSize: 10,
+                  lineHeight: 1.5,
+                  textAlign: 'center',
+                  maxWidth: '88%',
+                  pointerEvents: 'none',
+                  zIndex: 8,
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.45)'
+                }
+              },
+              `${hoverLoot.name} — ${hoverLoot.desc}`
+            )
+          : null
       )
     }
 
