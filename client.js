@@ -394,6 +394,20 @@ window.__ModuleLoader__.load({
       traveler: 1.5
     }
 
+    /** 三小只：一起住的小朋友（属性来自 host 的 state.kids） */
+    const KIDS = [
+      { id: 'warrior', name: '小战士' },
+      { id: 'mage', name: '小法师' },
+      { id: 'ranger', name: '小游侠' }
+    ]
+    /** 三小只的三项属性：标签 + 条形颜色；上限 100（和 host 的 KID_STAT_MAX 一致） */
+    const KID_STATS = [
+      { key: 'power', label: '战斗力', color: '#f0705a' },
+      { key: 'defense', label: '防御力', color: '#57b6f0' },
+      { key: 'vitality', label: '活力', color: '#4ec9a0' }
+    ]
+    const KID_STAT_MAX = 100
+
     /** 角色待机时的呼吸浮动 + 气泡弹出 */
     const KEYFRAMES = `
 @keyframes fish-house-breath {
@@ -1005,6 +1019,69 @@ window.__ModuleLoader__.load({
               { style: { fontSize: 10, lineHeight: 1.55, opacity: 0.55 } },
               data.tierHouse || tierDesc || '这栋房子的样子，还在路上'
             )
+          )
+        ),
+
+        // 三小只：图标 + 右边三项属性（数值 + 条形）
+        h(
+          'div',
+          { style: { marginTop: 2 } },
+          h('div', { style: { fontSize: 11, fontWeight: 600, marginBottom: 6 } }, '三小只'),
+          h(
+            'div',
+            { style: { display: 'flex', gap: 10 } },
+            KIDS.map((kid) => {
+              const stats = (state.kids && state.kids[kid.id]) || {}
+              return h(
+                'div',
+                {
+                  key: kid.id,
+                  style: { flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }
+                },
+                h('img', {
+                  src: (assets?.shared?.kids || {})[kid.id],
+                  alt: kid.name,
+                  title: kid.name,
+                  style: { width: '38%', maxWidth: 64, flexShrink: 0, display: 'block' }
+                }),
+                h(
+                  'div',
+                  { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 } },
+                  h('div', { style: { fontSize: 9, fontWeight: 600, opacity: 0.8 } }, kid.name),
+                  KID_STATS.map((st) =>
+                    h(
+                      'div',
+                      {
+                        key: st.key,
+                        style: { display: 'flex', alignItems: 'center', gap: 3, fontSize: 8 }
+                      },
+                      h('span', { style: { flexShrink: 0, opacity: 0.6 } }, st.label),
+                      h(
+                        'span',
+                        {
+                          style: {
+                            flexShrink: 0,
+                            width: 18,
+                            textAlign: 'right',
+                            fontVariantNumeric: 'tabular-nums'
+                          }
+                        },
+                        String(stats[st.key] ?? 0)
+                      ),
+                      h(
+                        'div',
+                        { style: { flex: 1, minWidth: 0 } },
+                        h(ProgressBar, {
+                          ratio: Math.min(1, (stats[st.key] ?? 0) / KID_STAT_MAX),
+                          color: st.color,
+                          height: 4
+                        })
+                      )
+                    )
+                  )
+                )
+              )
+            })
           )
         ),
 

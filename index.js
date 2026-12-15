@@ -38,6 +38,20 @@ const STATE_VERSION = 1
 /** 每档的家具件数由数据决定（当前 6 件：货架 / 床 / 取暖 / 水 / 装饰 / 工具）。 */
 const ITEMS_PER_TIER = TIER_DATA.itemsPerTier ?? 6
 
+/** 三小只：一起住的小朋友（1.1.0 新玩法，出去游历战斗会涨属性）。
+ *  属性上限 100（客户端的条形按这个算比例）。 */
+const KIDS = [
+  { id: 'warrior', name: '小战士', power: 12, defense: 12, vitality: 10 },
+  { id: 'mage', name: '小法师', power: 15, defense: 5, vitality: 8 },
+  { id: 'ranger', name: '小游侠', power: 11, defense: 8, vitality: 10 }
+]
+
+function freshKids() {
+  const out = {}
+  for (const k of KIDS) out[k.id] = { power: k.power, defense: k.defense, vitality: k.vitality }
+  return out
+}
+
 export const name = 'fish-house'
 export const inject = ['commands', 'agents']
 
@@ -62,6 +76,8 @@ function freshState() {
     pool: 0,
     coins: 0,
     capped: false,
+    // 三小只的属性（战斗力 / 防御力 / 活力），以后由「游历战斗」往上加
+    kids: freshKids(),
     // 顾客访客（2026-12-15 移到 host 端结算）：
     // visitorProgress 是「下一位客人还差多少」的累加器，lastVisitor 给前端做动画
     visitorProgress: 0,
@@ -105,6 +121,22 @@ function loadState() {
     state.itemProgress = Math.max(0, Math.min(1, Number(state.itemProgress) || 0))
     state.pool = Math.max(0, Number(state.pool) || 0)
     state.coins = Math.max(0, Math.floor(Number(state.coins) || 0))
+    const numOr = (v, fallback) => {
+      const n = Number(v)
+      return Number.isFinite(n) ? Math.max(0, n) : fallback
+    }
+    const rawKids = state.kids && typeof state.kids === 'object' ? state.kids : {}
+    const kids = {}
+    for (const k of KIDS) {
+      const cur = rawKids[k.id] && typeof rawKids[k.id] === 'object' ? rawKids[k.id] : {}
+      kids[k.id] = {
+        power: numOr(cur.power, k.power),
+        defense: numOr(cur.defense, k.defense),
+        vitality: numOr(cur.vitality, k.vitality)
+      }
+    }
+    state.kids = kids
+
     state.visitorProgress = Math.max(0, Number(state.visitorProgress) || 0)
     if (!state.lastVisitor || typeof state.lastVisitor !== 'object' || typeof state.lastVisitor.key !== 'string') {
       state.lastVisitor = null
@@ -599,7 +631,7 @@ export function apply(ctx, config = {}) {
     const loadShared = (tierNumber) => {
       const key = `__shared_${tierNumber}`
       if (assetCache.has(key)) return assetCache.get(key)
-      const out = { hero: {}, customers: {}, fx: {} }
+      const out = { hero: {}, customers: {}, fx: {}, kids: {} }
       // 角色按档存放：assets/hero/t1、t5、t12
       const heroDir = join(HERE, 'assets', 'hero', `t${tierNumber}`)
       const heroDirFallback = join(HERE, 'assets', 'hero', 't1')
@@ -618,6 +650,10 @@ export function apply(ctx, config = {}) {
       }
       const coin = readWebp(join(HERE, 'assets', 'fx', 'coin.webp'))
       if (coin) out.fx.coin = coin
+      for (const k of KIDS) {
+        const data = readWebp(join(HERE, 'assets', 'kids', `${k.id}.webp`))
+        if (data) out.kids[k.id] = data
+      }
       assetCache.set(key, out)
       return out
     }

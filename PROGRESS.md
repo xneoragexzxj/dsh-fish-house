@@ -504,6 +504,15 @@ description:
 
 **改了 host（index.js）→ 需要重启 DSH**；client.js 也改了 → 重开标签。
 
+## 1.1.0 开发中（分支 `dev/1.1`）
+
+**三小只面板（2026-12-15 开始）**
+
+- `state.kids`：`warrior / mage / ranger` 各带 `power`（战斗力）/ `defense`（防御力）/ `vitality`（活力），初始值在 `index.js` 的 `KIDS`；老存档会补默认值
+- 素材：`assets/kids/{warrior,mage,ranger}.webp`（400px 高、透明底，来自 Seedream 图，`tools/scale_kids.py` 已统一高度）
+- 前端：`client.js` 的 `HouseView` 在「从外面看」和底部金币区之间加了一块「三小只」，横向三组（图标 + 名字 + 三项属性「数值 + 条形」，条形上限 `KID_STAT_MAX = 100`）
+- **战斗 / 成长逻辑还没做**：数值目前是静态初始值，等规则定下来再往 `settle()` 里加
+
 ## 2026-12-14 这一版的收尾改动
 
 发布前最后一天调的内容（都在 1.0.0 里，已推送）：
