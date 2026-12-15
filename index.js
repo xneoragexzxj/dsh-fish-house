@@ -21,6 +21,8 @@ const DEFAULTS = {
   // 一旦超过就掉到 1.2x，中间没有过渡。改成比例衰减后倍率是平滑变化的。
   poolDecayRate: 0.0056,
   poolPerTurn: 20,
+  // 顾客基准间隔（秒）：加速池为空时多久来一位客人，实际间隔 = 基准 / 当前倍率
+  customerBaseSeconds: 185,
   maxSettleSteps: 200000,
   // 调试命令（/fish-upgrade jump N、coins N）默认关闭，避免玩家一键跳到最后一档。
   // 开发/验收时设环境变量 DSH_FISH_DEBUG=1 启动即可打开。
@@ -60,6 +62,10 @@ function freshState() {
     pool: 0,
     coins: 0,
     capped: false,
+    // 顾客访客（2026-12-15 移到 host 端结算）：
+    // visitorProgress 是「下一位客人还差多少」的累加器，lastVisitor 给前端做动画
+    visitorProgress: 0,
+    lastVisitor: null,
     lastSettledAt: Date.now()
   }
 }
@@ -99,6 +105,10 @@ function loadState() {
     state.itemProgress = Math.max(0, Math.min(1, Number(state.itemProgress) || 0))
     state.pool = Math.max(0, Number(state.pool) || 0)
     state.coins = Math.max(0, Math.floor(Number(state.coins) || 0))
+    state.visitorProgress = Math.max(0, Number(state.visitorProgress) || 0)
+    if (!state.lastVisitor || typeof state.lastVisitor !== 'object' || typeof state.lastVisitor.key !== 'string') {
+      state.lastVisitor = null
+    }
     state.lastSettledAt = Number(state.lastSettledAt) || Date.now()
 
     // 满级存档遇到「新增了后续档位」→ 自动续上，别让老玩家卡在终点
@@ -159,6 +169,56 @@ const TOTAL_TIERS = TIER_LIST.length
 
 /* ------------------------------ 结算 ------------------------------ */
 
+/* 顾客：2026-12-15 从 client.js 挪到 host 端结算。
+ * 以前是前端定时器，页面关着/切走就不来客人；现在跟着 tick 走，和家具进度一样。 */
+
+/** 解锁门槛：必须与 client.js 的 CUSTOMER_UNLOCKS 一致 */
+const CUSTOMER_UNLOCKS = [
+  { at: 0, key: 'bakery' },
+  { at: 0, key: 'mail' },
+  { at: 0, key: 'collector' },
+  { at: 200, key: 'dessert' },
+  { at: 500, key: 'florist' },
+  { at: 1000, key: 'bookworm' },
+  { at: 3000, key: 'alien' },
+  { at: 5000, key: 'cthulhu' },
+  { at: 15000, key: 'cyborg' },
+  { at: 45000, key: 'hologram' },
+  { at: 75000, key: 'traveler' }
+]
+
+/** 金额倍率：必须与 client.js 的 CUSTOMER_PAY 一致 */
+const CUSTOMER_PAY = {
+  bakery: 1,
+  mail: 1,
+  collector: 1.5,
+  dessert: 1.2,
+  florist: 1.2,
+  bookworm: 1.5,
+  alien: 1.5,
+  cthulhu: 2,
+  cyborg: 2,
+  hologram: 2.5,
+  traveler: 4
+}
+
+function rollCoins(visitor) {
+  let amount = 2 + Math.floor(Math.random() * 3)
+  amount = Math.max(1, Math.round(amount * (CUSTOMER_PAY[visitor] || 1)))
+  if (Math.random() < 0.1) amount *= 2
+  return amount
+}
+
+/** 来一位客人：直接入账，并返回一条访客记录给前端播动画 */
+function spawnVisitor(state) {
+  const pool = CUSTOMER_UNLOCKS.filter((c) => state.coins >= c.at).map((c) => c.key)
+  if (!pool.length) return null
+  const key = pool[Math.floor(Math.random() * pool.length)]
+  const amount = rollCoins(key)
+  state.coins += amount
+  return { key, amount, at: Date.now() }
+}
+
 function multiplierOf(pool, cfg) {
   const ratio = Math.max(0, Math.min(1, pool / cfg.poolMax))
   return 1 + (cfg.maxMultiplier - 1) * ratio
@@ -185,20 +245,29 @@ function settle(state, cfg, now = Date.now()) {
   const decay = Math.exp(-cfg.poolDecayRate * dt)
 
   for (let i = 0; i < steps; i += 1) {
-    if (state.capped) {
-      state.pool = state.pool * decay
-      continue
-    }
     const mult = multiplierOf(state.pool, cfg)
     state.pool = state.pool * decay
 
-    // 满速时每件只需「纯挂机时长 / 最大倍率」秒
-    const secondsForThisItem = cfg.secondsPerItem / mult
-    state.itemProgress += dt / secondsForThisItem
+    if (!state.capped) {
+      // 满速时每件只需「纯挂机时长 / 最大倍率」秒
+      const secondsForThisItem = cfg.secondsPerItem / mult
+      state.itemProgress += dt / secondsForThisItem
 
-    while (state.itemProgress >= 1 && !state.capped) {
-      state.itemProgress -= 1
-      advanceItem(state)
+      while (state.itemProgress >= 1 && !state.capped) {
+        state.itemProgress -= 1
+        advanceItem(state)
+      }
+    }
+
+    // 顾客：货架（第一件）完成后才会来；倍率越高来客越勤。
+    // 在 host 端结算，所以页面关着 / 切到别的标签也会继续来客人。
+    if (state.capped || state.itemIndex >= 1) {
+      state.visitorProgress += (dt * mult) / cfg.customerBaseSeconds
+      while (state.visitorProgress >= 1) {
+        state.visitorProgress -= 1
+        const v = spawnVisitor(state)
+        if (v) state.lastVisitor = v
+      }
     }
   }
 

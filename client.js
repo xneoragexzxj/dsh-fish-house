@@ -365,9 +365,6 @@ window.__ModuleLoader__.load({
       { at: 75000, key: 'traveler' }
     ]
 
-    const availableCustomers = (coins) =>
-      CUSTOMER_UNLOCKS.filter((c) => coins >= c.at).map((c) => c.key)
-
     /** 顾客名字（用于「下一位解锁」提示） */
     const CUSTOMER_NAMES = {
       bakery: '面包店猫娘',
@@ -395,31 +392,6 @@ window.__ModuleLoader__.load({
       cyborg: 1.4,
       hologram: 1.5,
       traveler: 1.5
-    }
-
-    /** 顾客出手的倍率：越往后解锁的客人越阔气，让"解锁新顾客"有实际回报 */
-    const CUSTOMER_PAY = {
-      bakery: 1,
-      mail: 1,
-      collector: 1.5,
-      dessert: 1.2,
-      florist: 1.2,
-      bookworm: 1.5,
-      alien: 1.5,
-      cthulhu: 2,
-      cyborg: 2,
-      hologram: 2.5,
-      traveler: 4
-    }
-
-    /** 一次成交的金额：基础 2–4 金 × 顾客倍率，10% 概率大单 ×2。
-     *  基础金额保持 2–4（不压前期），收入增长靠"高级客人给得更多"来体现，
-     *  配合后段门槛抬高，整体节奏和家具进度保持同步。 */
-    const rollCoins = (visitor) => {
-      let amount = 2 + Math.floor(Math.random() * 3)
-      amount = Math.max(1, Math.round(amount * (CUSTOMER_PAY[visitor] || 1)))
-      if (Math.random() < 0.1) amount *= 2
-      return amount
     }
 
     /** 角色待机时的呼吸浮动 + 气泡弹出 */
@@ -504,55 +476,31 @@ window.__ModuleLoader__.load({
 
       const heroSrc = action === 'work' && frame2 && hero.work2 ? hero.work2 : hero[action] || hero.idle
 
-      // 顾客来访 + 金币成交
+      // 顾客来访 + 金币成交 —— 现在由 host 端结算（见 index.js 的 settle），
+      // 页面关着/切走也会来客人；这里只负责：轮询到新的 lastVisitor 时播一遍动画
       const [visitor, setVisitor] = React.useState(null)
       const [showCoin, setShowCoin] = React.useState(false)
-
-      // 顾客只在货架（第一件）完成后才来
-      const stateRef = React.useRef(state)
-      React.useEffect(() => {
-        stateRef.current = state
-      }, [state])
+      const seenVisitor = React.useRef(null)
 
       React.useEffect(() => {
-        let timer = null
-        const schedule = () => {
-          // 基准间隔 = 加速池为空时的顾客间隔（正式 185000 约 3.1 分钟；测试可临时改 10000）
-          // 实际间隔 = 基准 / 当前倍率 —— 池子越满客人来得越勤，
-          // 这样金币速度和家具进度同比例变化，玩家在第 18 档左右刚好解锁完所有顾客。
-          const BASE_CUSTOMER_DELAY = 185000
-          const s0 = stateRef.current || {}
-          const poolMax = config?.poolMax || 100
-          const maxMult = config?.maxMultiplier || 6
-          const ratio = Math.max(0, Math.min(1, (s0.pool || 0) / poolMax))
-          const mult = 1 + (maxMult - 1) * ratio
-          const delay = Math.round(BASE_CUSTOMER_DELAY / mult)
-          timer = setTimeout(() => {
-            const s = stateRef.current
-            // 货架还没做完 → 没人来买，下次再看
-            if (!(s.itemIndex >= 1 || s.capped)) {
-              schedule()
-              return
-            }
-            const coinsNow = stateRef.current.coins || 0
-            const pool = availableCustomers(coinsNow)
-            const who = pick(pool.length ? pool : ['bakery'])
-            setVisitor(who)
-            setTimeout(() => {
-              setShowCoin(true)
-              const amount = rollCoins(who)
-              fetch('/fish-house/coins?add=' + amount, { cache: 'no-store' }).catch(() => {})
-            }, 2000)
-            setTimeout(() => setShowCoin(false), 4200)
-            setTimeout(() => setVisitor(null), 6000)
-            schedule()
-          }, delay)
-        }
-        schedule()
+        const lv = state?.lastVisitor
+        if (!lv || !lv.key) return
+        const stamp = `${lv.at}|${lv.key}|${lv.amount}`
+        if (seenVisitor.current === stamp) return
+        seenVisitor.current = stamp
+        // 只播刚发生的来访：页面刚打开时不要把上次的旧访客重播一遍
+        if (Date.now() - (lv.at || 0) > 20000) return
+        setVisitor(lv.key)
+        setShowCoin(false)
+        const t1 = setTimeout(() => setShowCoin(true), 800)
+        const t2 = setTimeout(() => setShowCoin(false), 5000)
+        const t3 = setTimeout(() => setVisitor(null), 6200)
         return () => {
-          if (timer) clearTimeout(timer)
+          clearTimeout(t1)
+          clearTimeout(t2)
+          clearTimeout(t3)
         }
-      }, [])
+      }, [state?.lastVisitor])
 
       return h(
         'div',

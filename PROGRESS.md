@@ -482,6 +482,27 @@ description:
 
 **注意**：描述会被维护者拿去**逐句对照代码**核对，写"46 个工具"就得真有 46 个工具。宁少勿多。
 
+## 顾客结算已挪到 host 端（2026-12-15）
+
+**问题**：以前顾客是 `client.js` 里的 `setTimeout` 定时器，**页面关着或切到别的标签就不来客人**。
+家具进度是 host 按 tick 推进的（所以照涨），两边不一致 —— 有玩家看到「第 1 件都完成了，顾客一个没来」。
+
+**现在**：顾客在 `index.js` 的 `settle()` 里跟家具进度一起结算（每秒累加 `visitorProgress`，
+满了就 `spawnVisitor`）。所以：
+
+- 页面关着、切走、DSH 开着 → **顾客照来，金币直接入账**
+- 前端只负责「轮询 `/fish-house/state` 看到新的 `lastVisitor` 就播一遍动画」
+- 存档多了两个字段：`visitorProgress`（累加器）、`lastVisitor`（{key, amount, at}，给前端用）
+  → 老存档加载时自动补默认值 ✓ 兼容
+- 基准间隔从 `client.js` 挪到了 `DEFAULTS.customerBaseSeconds: 185`；
+  **顾客定义（门槛 / 倍率 / 金额）现在 host 端和 client.js 各有一份，改的时候两边要一起改**
+- 前端删掉了 `availableCustomers` / `CUSTOMER_PAY` / `rollCoins`（host 才算钱）；
+  前端仍保留 `CUSTOMER_UNLOCKS` / `CUSTOMER_NAMES` / `CUSTOMER_SCALE`（显示用）
+- 新增 `test/visitor.mjs`：验证「20 分钟挂机 → 金币入账」「货架未完成不来」「满级也会来」
+- `/fish-house/coins?add=N` 路由保留着（前端不再调用）
+
+**改了 host（index.js）→ 需要重启 DSH**；client.js 也改了 → 重开标签。
+
 ## 2026-12-14 这一版的收尾改动
 
 发布前最后一天调的内容（都在 1.0.0 里，已推送）：
