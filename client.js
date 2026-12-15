@@ -785,7 +785,7 @@ window.__ModuleLoader__.load({
               key: item.id,
               src: (assets?.shared?.loot || {})[item.id],
               alt: item.name,
-              onMouseEnter: () => setHoverLoot(item),
+              onMouseEnter: () => setHoverLoot(i),
               onMouseLeave: () => setHoverLoot(null),
               style: {
                 position: 'absolute',
@@ -803,32 +803,39 @@ window.__ModuleLoader__.load({
           })
         ),
 
-        // 战利品悬停提示（固定在画面底部中央，避免靠边被裁）
-        hoverLoot
-          ? h(
-              'div',
-              {
-                style: {
-                  position: 'absolute',
-                  left: '50%',
-                  bottom: '4%',
-                  transform: 'translateX(-50%)',
-                  padding: '5px 10px',
-                  borderRadius: 8,
-                  background: 'rgba(15,17,24,0.93)',
-                  border: '1px solid rgba(255,255,255,0.18)',
-                  color: '#fff',
-                  fontSize: 10,
-                  lineHeight: 1.5,
-                  textAlign: 'center',
-                  maxWidth: '88%',
-                  pointerEvents: 'none',
-                  zIndex: 8,
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.45)'
-                }
-              },
-              `${hoverLoot.name} — ${hoverLoot.desc}`
-            )
+        // 战利品悬停提示：跟随被指向的图标（顶部那排显示在下方，底部那排显示在上方）
+        hoverLoot !== null && LOOT[hoverLoot]
+          ? (() => {
+              const item = LOOT[hoverLoot]
+              const pos = lootPosition(hoverLoot, LOOT.length)
+              const above = pos.y >= 50
+              const x = Math.max(26, Math.min(74, pos.x))
+              return h(
+                'div',
+                {
+                  style: {
+                    position: 'absolute',
+                    left: x + '%',
+                    top: above ? undefined : `calc(${pos.y}% + 5%)`,
+                    bottom: above ? `calc(${100 - pos.y}% + 5%)` : undefined,
+                    transform: 'translateX(-50%)',
+                    padding: '5px 10px',
+                    borderRadius: 8,
+                    background: 'rgba(15,17,24,0.93)',
+                    border: '1px solid rgba(255,255,255,0.18)',
+                    color: '#fff',
+                    fontSize: 10,
+                    lineHeight: 1.5,
+                    textAlign: 'center',
+                    maxWidth: '46%',
+                    pointerEvents: 'none',
+                    zIndex: 8,
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.45)'
+                  }
+                },
+                `${item.name} — ${item.desc}`
+              )
+            })()
           : null
       )
     }
