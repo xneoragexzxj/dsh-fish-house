@@ -418,15 +418,15 @@ window.__ModuleLoader__.load({
     /** 战利品沿画面四周一圈排列：顶→右→底→左（顺时针）。
      *  不足一圈（≤15 件）时先横向排在顶部，方便先看效果。 */
     const lootPosition = (index, total) => {
-      if (total <= 15) return { x: ((index + 0.5) / total) * 100, y: 3 }
+      if (total <= 15) return { x: ((index + 0.5) / total) * 100, y: 5.5 }
       const perSide = Math.ceil(total / 4)
       const side = Math.floor(index / perSide)
       const k = index % perSide
       const f = (k + 0.5) / perSide
-      if (side === 0) return { x: f * 100, y: 3 }
-      if (side === 1) return { x: 97, y: f * 100 }
-      if (side === 2) return { x: (1 - f) * 100, y: 97 }
-      return { x: 3, y: (1 - f) * 100 }
+      if (side === 0) return { x: f * 100, y: 5.5 }
+      if (side === 1) return { x: 94.5, y: f * 100 }
+      if (side === 2) return { x: (1 - f) * 100, y: 94.5 }
+      return { x: 5.5, y: (1 - f) * 100 }
     }
 
     /** 角色待机时的呼吸浮动 + 气泡弹出 */
