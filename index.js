@@ -41,9 +41,9 @@ const ITEMS_PER_TIER = TIER_DATA.itemsPerTier ?? 6
 /** 三小只：一起住的小朋友（1.1.0 新玩法，出去游历战斗会涨属性）。
  *  属性上限 100（客户端的条形按这个算比例）。 */
 const KIDS = [
-  { id: 'warrior', name: '小战士', power: 12, defense: 12, vitality: 10 },
-  { id: 'mage', name: '小法师', power: 15, defense: 5, vitality: 8 },
-  { id: 'ranger', name: '小游侠', power: 11, defense: 8, vitality: 10 }
+  { id: 'warrior', name: '畅畅', power: 12, defense: 12, vitality: 10 },
+  { id: 'mage', name: '雯雯', power: 15, defense: 5, vitality: 8 },
+  { id: 'ranger', name: '湘湘', power: 11, defense: 8, vitality: 10 }
 ]
 
 function freshKids() {

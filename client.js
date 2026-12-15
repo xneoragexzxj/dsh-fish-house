@@ -396,9 +396,9 @@ window.__ModuleLoader__.load({
 
     /** 三小只：一起住的小朋友（属性来自 host 的 state.kids） */
     const KIDS = [
-      { id: 'warrior', name: '小战士' },
-      { id: 'mage', name: '小法师' },
-      { id: 'ranger', name: '小游侠' }
+      { id: 'warrior', name: '畅畅' },
+      { id: 'mage', name: '雯雯' },
+      { id: 'ranger', name: '湘湘' }
     ]
     /** 三小只的三项属性（只显示数值） */
     const KID_STATS = [
