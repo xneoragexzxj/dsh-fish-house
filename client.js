@@ -830,10 +830,10 @@ window.__ModuleLoader__.load({
                 pointerEvents: 'auto',
                 cursor: 'default',
                 display: 'block',
-                opacity: owned ? 1 : 0.35,
+                opacity: owned ? 1 : 0.8,
                 filter: owned
                   ? 'drop-shadow(0 2px 3px rgba(0,0,0,0.55))'
-                  : 'grayscale(1) brightness(0.7) drop-shadow(0 2px 3px rgba(0,0,0,0.35))'
+                  : 'grayscale(1) brightness(1.45) contrast(1.05) drop-shadow(0 1px 2px rgba(0,0,0,0.6)) drop-shadow(0 0 2px rgba(255,255,255,0.55))'
               }
             })
           })
