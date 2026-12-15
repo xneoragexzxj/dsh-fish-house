@@ -524,10 +524,12 @@ window.__ModuleLoader__.load({
       // 顾客来访 + 金币成交 —— 现在由 host 端结算（见 index.js 的 settle），
       // 页面关着/切走也会来客人；这里只负责：轮询到新的 lastVisitor 时播一遍动画
       const [visitor, setVisitor] = React.useState(null)
+      const [visitorStamp, setVisitorStamp] = React.useState(0)
       const [showCoin, setShowCoin] = React.useState(false)
       // 战利品悬停提示：用自定义 tooltip（原生 title 属性有 ~1 秒延迟）
       const [hoverLoot, setHoverLoot] = React.useState(null)
       const seenVisitor = React.useRef(null)
+      const visitorTimers = React.useRef([])
 
       React.useEffect(() => {
         const lv = state?.lastVisitor
@@ -537,17 +539,24 @@ window.__ModuleLoader__.load({
         seenVisitor.current = stamp
         // 只播刚发生的来访：页面刚打开时不要把上次的旧访客重播一遍
         if (Date.now() - (lv.at || 0) > 20000) return
+        for (const t of visitorTimers.current) clearTimeout(t)
         setVisitor(lv.key)
+        setVisitorStamp(lv.at || Date.now())
         setShowCoin(false)
         const t1 = setTimeout(() => setShowCoin(true), 800)
         const t2 = setTimeout(() => setShowCoin(false), 5000)
         const t3 = setTimeout(() => setVisitor(null), 6200)
-        return () => {
-          clearTimeout(t1)
-          clearTimeout(t2)
-          clearTimeout(t3)
-        }
+        visitorTimers.current = [t1, t2, t3]
       }, [state?.lastVisitor])
+
+      // 只在卸载时清定时器：轮询会让 state 每次都是新对象，
+      // 如果按依赖清理定时器，动画的收尾定时器会被轮询清掉
+      React.useEffect(
+        () => () => {
+          for (const t of visitorTimers.current) clearTimeout(t)
+        },
+        []
+      )
 
       return h(
         'div',
@@ -770,6 +779,7 @@ window.__ModuleLoader__.load({
         // 来访的猫娘顾客
         visitor
           ? h('img', {
+              key: 'visitor-' + visitorStamp,
               src: (assets?.shared?.customers || {})[visitor],
               alt: '',
               style: {
@@ -790,6 +800,7 @@ window.__ModuleLoader__.load({
         // 成交金币
         showCoin
           ? h('img', {
+              key: 'coin-' + visitorStamp,
               src: (assets?.shared?.fx || {}).coin,
               alt: '',
               style: {
