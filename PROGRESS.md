@@ -506,7 +506,22 @@ description:
 
 ## 1.1.0 开发中（分支 `dev/1.1`）
 
-**三小只面板（2026-12-15 开始）**
+**冒险战斗系统（2026-12-16 实现）**
+
+规则（B+C 方案，数值用 `tools/sim_final.mjs` 定标，2x 中等用户）：
+- 三项分工：**战斗力 → 受伤概率** `p = clamp(5% + 35%×(D/战斗力 − 1), 3%, 90%)`；
+  **防御力 → 减伤** `1 − 防御/(防御+D)`；**生命力上限 → 血量池 + 每趟战斗次数**
+- 外出：生命每分钟 −10% 上限，耗到 1 回家；休息每分钟 +10% 上限，回满再出门
+- 每趟战斗次数 = `2-3 + floor(生命力/300)`（随机分布在 9.5 分钟内）
+- 每场战斗：成长 +1（职业权重：畅畅 20/45/35，雯雯 60/10/30，湘湘 35/30/35）
+- 战利品：每件 10 片碎片；每场掉落概率 = `KID_DROP_RATE[档] × clamp(战斗力/D, 0.5, 1.5)`
+- `KID_DIFFICULTY`（20 档难度）和 `KID_DROP_RATE`（20 档基础掉率）表在 `index.js` 顶部
+- 档位选择：点小朋友 → 当前档 / 随机（还没集齐的档）/ 已解锁各档；接口 `/fish-house/kid-tier?kid=&tier=`
+- state 新增：`kids[].hp / mode / tier / tierNow / advElapsed / plan`、`lootShards`
+- 前端：生命力显示「当前/上限」；未集齐的战利品显示半透明影子；tooltip 显示 `碎片 x/10`
+- 测试：`test/adventure.mjs`（初始状态、成长、碎片、档位接口）
+
+## 三小只面板（2026-12-15 开始）
 
 - `state.kids`：`warrior / mage / ranger` 各带 `power`（战斗力）/ `defense`（防御力）/ `vitality`（活力），初始值在 `index.js` 的 `KIDS`；老存档会补默认值
 - 素材：`assets/kids/{warrior,mage,ranger}.webp`（400px 高、透明底，来自 Seedream 图，`tools/scale_kids.py` 已统一高度）

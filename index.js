@@ -39,16 +39,41 @@ const STATE_VERSION = 1
 const ITEMS_PER_TIER = TIER_DATA.itemsPerTier ?? 6
 
 /** 三小只：一起住的小朋友（1.1.0 新玩法，出去游历战斗会涨属性）。
- *  属性上限 100（客户端的条形按这个算比例）。 */
+ *  三项分工：战斗力→受伤概率，防御力→受伤减伤，生命力上限→血量池/每次外出的战斗次数。
+ *  weights 是每场战斗成长 +1 点落到三项上的概率（职业权重）。 */
 const KIDS = [
-  { id: 'warrior', name: '畅畅', power: 12, defense: 12, vitality: 10 },
-  { id: 'mage', name: '雯雯', power: 15, defense: 5, vitality: 8 },
-  { id: 'ranger', name: '湘湘', power: 11, defense: 8, vitality: 10 }
+  { id: 'warrior', name: '畅畅', power: 12, defense: 12, vitality: 100, weights: { power: 0.2, defense: 0.45, vitality: 0.35 } },
+  { id: 'mage', name: '雯雯', power: 15, defense: 5, vitality: 100, weights: { power: 0.6, defense: 0.1, vitality: 0.3 } },
+  { id: 'ranger', name: '湘湘', power: 11, defense: 8, vitality: 100, weights: { power: 0.35, defense: 0.3, vitality: 0.35 } }
+]
+
+/** 每档难度（index 0 = 第 1 档）：取自 2x 中等用户的模拟定标 D(t) */
+const KID_DIFFICULTY = [
+  13, 81, 150, 220, 304, 399, 495, 595, 709, 830,
+  958, 1096, 1249, 1409, 1583, 1767, 1965, 2180, 2408, 2651
+]
+
+/** 每档基础掉率（index 0 = 第 1 档）：中等用户每档 21 碎片（= 该档 30 碎片的 70%）定标 */
+const KID_DROP_RATE = [
+  0.0389, 0.039, 0.039, 0.0323, 0.028, 0.0281, 0.0268, 0.0238, 0.0221, 0.0207,
+  0.0195, 0.0176, 0.0168, 0.0154, 0.0145, 0.0135, 0.0125, 0.0117, 0.011, 0.0102
 ]
 
 function freshKids() {
   const out = {}
-  for (const k of KIDS) out[k.id] = { power: k.power, defense: k.defense, vitality: k.vitality }
+  for (const k of KIDS) {
+    out[k.id] = {
+      power: k.power,
+      defense: k.defense,
+      vitality: k.vitality, // 生命力上限
+      hp: k.vitality, // 当前生命值
+      tier: 'current', // 'current' | 'random' | 数字
+      tierNow: 1, // 这一趟实际去的档位
+      mode: 'adv', // 'adv' 冒险中 | 'rest' 休息中
+      advElapsed: 0,
+      plan: null // null = 还没排班；数组 = 本趟剩余的战斗时间点（秒）
+    }
+  }
   return out
 }
 
@@ -84,8 +109,10 @@ function freshState() {
     pool: 0,
     coins: 0,
     capped: false,
-    // 三小只的属性（战斗力 / 防御力 / 活力），以后由「游历战斗」往上加
+    // 三小只的属性（战斗力 / 防御力 / 生命力），由「游历战斗」往上加
     kids: freshKids(),
+    // 战利品碎片：loot id → 0..10（10 片合成一件）
+    lootShards: {},
     // 顾客访客（2026-12-15 移到 host 端结算）：
     // visitorProgress 是「下一位客人还差多少」的累加器，lastVisitor 给前端做动画
     visitorProgress: 0,
@@ -137,13 +164,41 @@ function loadState() {
     const kids = {}
     for (const k of KIDS) {
       const cur = rawKids[k.id] && typeof rawKids[k.id] === 'object' ? rawKids[k.id] : {}
+      const legacy = cur.hp === undefined
+      const vitality = legacy ? k.vitality : Math.max(1, numOr(cur.vitality, k.vitality))
+      let tierChoice = cur.tier
+      if (tierChoice !== 'current' && tierChoice !== 'random') {
+        const n = Number(tierChoice)
+        tierChoice = Number.isFinite(n) && findTier(n) ? Math.floor(n) : 'current'
+      }
+      let tierNow = Math.floor(Number(cur.tierNow))
+      if (!Number.isFinite(tierNow) || !findTier(tierNow)) tierNow = state.tier
+      const plan = Array.isArray(cur.plan)
+        ? cur.plan
+            .map((v) => Number(v))
+            .filter((v) => Number.isFinite(v) && v >= 0)
+            .sort((a, b) => a - b)
+        : null
       kids[k.id] = {
-        power: numOr(cur.power, k.power),
-        defense: numOr(cur.defense, k.defense),
-        vitality: numOr(cur.vitality, k.vitality)
+        power: legacy ? k.power : numOr(cur.power, k.power),
+        defense: legacy ? k.defense : numOr(cur.defense, k.defense),
+        vitality,
+        hp: legacy ? vitality : Math.max(1, Math.min(vitality, numOr(cur.hp, vitality))),
+        tier: tierChoice,
+        tierNow,
+        mode: cur.mode === 'rest' ? 'rest' : 'adv',
+        advElapsed: legacy ? 0 : Math.max(0, Number(cur.advElapsed) || 0),
+        plan
       }
     }
     state.kids = kids
+
+    const rawShards = state.lootShards && typeof state.lootShards === 'object' ? state.lootShards : {}
+    const shards = {}
+    for (const item of LOOT) {
+      shards[item.id] = Math.max(0, Math.min(10, Math.floor(Number(rawShards[item.id]) || 0)))
+    }
+    state.lootShards = shards
 
     state.visitorProgress = Math.max(0, Number(state.visitorProgress) || 0)
     if (!state.lastVisitor || typeof state.lastVisitor !== 'object' || typeof state.lastVisitor.key !== 'string') {
@@ -259,6 +314,98 @@ function spawnVisitor(state) {
   return { key, amount, at: Date.now() }
 }
 
+/* ------------------------------ 三小只冒险 ------------------------------ */
+
+function clampRange(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v))
+}
+
+/** 解析小朋友这一趟要去的档位：当前档 / 随机未集齐的档 / 指定档 */
+function resolveKidTier(state, kid) {
+  if (kid.tier === 'random') {
+    const candidates = []
+    for (const t of TIER_LIST) {
+      if (t.tier > state.tier) break
+      const hasLoot = LOOT.some((l) => l.tier === t.tier && (state.lootShards[l.id] || 0) < 10)
+      if (hasLoot) candidates.push(t.tier)
+    }
+    if (candidates.length) return candidates[Math.floor(Math.random() * candidates.length)]
+    return state.tier
+  }
+  if (typeof kid.tier === 'number' && kid.tier <= state.tier && findTier(kid.tier)) return kid.tier
+  return state.tier
+}
+
+/** 出门：回满生命，按生命力上限排这一趟的战斗时间点 */
+function startKidAdventure(state, kid) {
+  kid.hp = kid.vitality
+  kid.mode = 'adv'
+  kid.advElapsed = 0
+  kid.tierNow = resolveKidTier(state, kid)
+  const n = 2 + Math.floor(Math.random() * 2) + Math.floor(kid.vitality / 300)
+  const plan = []
+  for (let i = 0; i < n; i += 1) plan.push(30 + Math.random() * 540) // 0.5~9.5 分钟
+  plan.sort((a, b) => a - b)
+  kid.plan = plan
+}
+
+/** 一场战斗：受伤判定 + 成长 + 掉碎片 */
+function kidFight(state, kid, kidDef) {
+  const tier = kid.tierNow
+  const D = KID_DIFFICULTY[tier - 1] ?? 13
+  const pHurt = clampRange(0.05 + 0.35 * (D / Math.max(1, kid.power) - 1), 0.03, 0.9)
+  if (Math.random() < pHurt) {
+    const reduction = 1 - kid.defense / (kid.defense + D)
+    kid.hp -= D * (0.3 + Math.random() * 0.7) * reduction
+  }
+
+  // 成长：按职业权重三项之一 +1
+  const w = kidDef.weights
+  const roll = Math.random()
+  if (roll < w.power) kid.power += 1
+  else if (roll < w.power + w.defense) kid.defense += 1
+  else kid.vitality += 1
+
+  // 战利品碎片：只掉该档还没集齐的
+  const loots = LOOT.filter((l) => l.tier === tier && (state.lootShards[l.id] || 0) < 10)
+  if (loots.length) {
+    const base = KID_DROP_RATE[tier - 1] ?? 0.03
+    const mult = clampRange(kid.power / D, 0.5, 1.5)
+    if (Math.random() < base * mult) {
+      const pick = loots[Math.floor(Math.random() * loots.length)]
+      state.lootShards[pick.id] = Math.min(10, (state.lootShards[pick.id] || 0) + 1)
+    }
+  }
+}
+
+/** 推进三小只 dt 秒 */
+function stepKids(state, dtSec) {
+  const dtMin = dtSec / 60
+  for (const def of KIDS) {
+    const kid = state.kids[def.id]
+    if (!kid) continue
+    if (kid.mode === 'adv') {
+      kid.hp -= kid.vitality * 0.1 * dtMin
+      kid.advElapsed += dtSec
+      if (Array.isArray(kid.plan)) {
+        while (kid.plan.length && kid.advElapsed >= kid.plan[0]) {
+          kid.plan.shift()
+          kidFight(state, kid, def)
+        }
+      }
+      if (kid.hp <= 1) {
+        kid.hp = 1
+        kid.mode = 'rest'
+        kid.advElapsed = 0
+        kid.plan = []
+      }
+    } else {
+      kid.hp = Math.min(kid.vitality, kid.hp + kid.vitality * 0.1 * dtMin)
+      if (kid.hp >= kid.vitality) startKidAdventure(state, kid)
+    }
+  }
+}
+
 function multiplierOf(pool, cfg) {
   const ratio = Math.max(0, Math.min(1, pool / cfg.poolMax))
   return 1 + (cfg.maxMultiplier - 1) * ratio
@@ -272,6 +419,14 @@ function settle(state, cfg, now = Date.now()) {
   const rawMs = Math.max(0, now - (state.lastSettledAt || now))
   // 只认「最近一次心跳之后」的时间：关掉 DSH 或睡眠期间的时间不计入
   const elapsedMs = Math.min(rawMs, cfg.maxIdleGapMs)
+
+  // 三小只：还没排班（新存档 / 老存档）的直接出门——放在提前返回之前，
+  // 这样即使间隔很短，第一次请求也会把这一趟排好
+  for (const def of KIDS) {
+    const kid = state.kids[def.id]
+    if (kid && kid.mode === 'adv' && kid.plan === null) startKidAdventure(state, kid)
+  }
+
   if (elapsedMs < 500) {
     state.lastSettledAt = now
     return state
@@ -309,6 +464,9 @@ function settle(state, cfg, now = Date.now()) {
         if (v) state.lastVisitor = v
       }
     }
+
+    // 三小只冒险：生命消耗/恢复、战斗、成长、掉碎片
+    stepKids(state, dt)
   }
 
   state.lastSettledAt = now
@@ -685,6 +843,7 @@ export function apply(ctx, config = {}) {
           const tier = currentTierInfo(state)
           json(res, 200, {
             state,
+            loot: LOOT,
             tierName: tier.name,
             tierDesc: tier.desc ?? '',
             tierHouse: tier.house ?? '',
@@ -745,6 +904,37 @@ export function apply(ctx, config = {}) {
         }
       }
     }), 'dsh-fish-house: coins route')
+
+    // 给小朋友选冒险档位：/fish-house/kid-tier?kid=warrior&tier=3 | random | current
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: '/fish-house/kid-tier',
+      handler: (req, res) => {
+        try {
+          const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+          const kidId = String(url.searchParams.get('kid') ?? '')
+          const def = KIDS.find((k) => k.id === kidId)
+          if (!def) return json(res, 400, { error: 'unknown kid' })
+          const raw = String(url.searchParams.get('tier') ?? '').trim()
+          const state = settle(loadState(), cfg)
+          const kid = state.kids[kidId]
+          if (!kid) return json(res, 400, { error: 'unknown kid' })
+          if (raw === 'current' || raw === 'random') {
+            kid.tier = raw
+          } else {
+            const n = Math.floor(Number(raw))
+            if (!Number.isFinite(n) || !findTier(n)) return json(res, 400, { error: 'bad tier' })
+            if (n > state.tier) return json(res, 400, { error: 'tier not unlocked' })
+            kid.tier = n
+          }
+          startKidAdventure(state, kid)
+          saveState(state)
+          json(res, 200, { ok: true, kid: kidId, choice: kid.tier, tier: kid.tierNow })
+        } catch (error) {
+          json(res, 500, { error: String(error?.message ?? error) })
+        }
+      }
+    }), 'dsh-fish-house: kid tier route')
   })
 
   // 常驻心跳：DSH 开着就每 tickMs 推进一次；关掉 DSH 后心跳停止，

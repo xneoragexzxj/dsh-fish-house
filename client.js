@@ -493,10 +493,12 @@ window.__ModuleLoader__.load({
 
     /* ---------------------------- 房间 ---------------------------- */
 
-    function Room({ state, items, assets, layout, action, bubble, onHeroClick, config, celebrate }) {
+    function Room({ state, items, assets, layout, action, bubble, onHeroClick, config, celebrate, loot }) {
       const tierAssets = assets?.tierAssets || {}
       const hero = assets?.shared?.hero || {}
       const bg = tierAssets.background
+      const lootList = loot && loot.length ? loot : LOOT
+      const lootShards = state?.lootShards || {}
 
       // 敲打动作两帧交替（有第二帧才启用）
       const [frame2, setFrame2] = React.useState(false)
@@ -776,11 +778,14 @@ window.__ModuleLoader__.load({
           : null,
 
         // 战利品：沿画面四周一圈（顶部左→右、右边上→下、底部右→左、左边下→上）
+        // 没集齐的显示成半透明影子（跟房间里没换的家具一样），集齐（10 碎片）才是原图
         h(
           'div',
           { style: { position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 5 } },
-          LOOT.map((item, i) => {
-            const pos = lootPosition(i, LOOT.length)
+          lootList.map((item, i) => {
+            const pos = lootPosition(i, lootList.length)
+            const shards = Math.min(10, Math.max(0, lootShards[item.id] || 0))
+            const owned = shards >= 10
             return h('img', {
               key: item.id,
               src: (assets?.shared?.loot || {})[item.id],
@@ -797,17 +802,21 @@ window.__ModuleLoader__.load({
                 pointerEvents: 'auto',
                 cursor: 'default',
                 display: 'block',
-                filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.55))'
+                opacity: owned ? 1 : 0.35,
+                filter: owned
+                  ? 'drop-shadow(0 2px 3px rgba(0,0,0,0.55))'
+                  : 'grayscale(1) brightness(0.7) drop-shadow(0 2px 3px rgba(0,0,0,0.35))'
               }
             })
           })
         ),
 
         // 战利品悬停提示：跟随被指向的图标（顶部那排显示在下方，底部那排显示在上方）
-        hoverLoot !== null && LOOT[hoverLoot]
+        hoverLoot !== null && lootList[hoverLoot]
           ? (() => {
-              const item = LOOT[hoverLoot]
-              const pos = lootPosition(hoverLoot, LOOT.length)
+              const item = lootList[hoverLoot]
+              const shards = Math.min(10, Math.max(0, lootShards[item.id] || 0))
+              const pos = lootPosition(hoverLoot, lootList.length)
               const above = pos.y >= 50
               const x = Math.max(26, Math.min(74, pos.x))
               return h(
@@ -833,7 +842,7 @@ window.__ModuleLoader__.load({
                     boxShadow: '0 4px 12px rgba(0,0,0,0.45)'
                   }
                 },
-                `${item.name} — ${item.desc}`
+                `${item.name} — ${item.desc} · 碎片 ${shards}/10`
               )
             })()
           : null
@@ -847,6 +856,9 @@ window.__ModuleLoader__.load({
       const [error, setError] = React.useState(null)
       const [assets, setAssets] = React.useState(null)
       const [assetsTier, setAssetsTier] = React.useState(null)
+      // 三小只：点一下选冒险档位；reloadKey 用来手动触发一次重新拉数据
+      const [kidPicker, setKidPicker] = React.useState(null)
+      const [reloadKey, setReloadKey] = React.useState(0)
 
       React.useEffect(() => {
         let alive = true
@@ -869,7 +881,7 @@ window.__ModuleLoader__.load({
           alive = false
           clearInterval(timer)
         }
-      }, [])
+      }, [reloadKey])
 
       // 档位变化时拉一次素材（Host 侧有缓存）
       React.useEffect(() => {
@@ -977,6 +989,22 @@ window.__ModuleLoader__.load({
         say(pick(pool))
       }
 
+      // 给小朋友选冒险档位（tierArg: 'current' | 'random' | 数字）
+      const pickTier = async (tierArg) => {
+        const kidId = kidPicker
+        setKidPicker(null)
+        if (!kidId) return
+        try {
+          await fetch(
+            `/fish-house/kid-tier?kid=${encodeURIComponent(kidId)}&tier=${encodeURIComponent(tierArg)}`,
+            { cache: 'no-store' }
+          )
+        } catch {
+          /* 失败就等下一次轮询 */
+        }
+        setReloadKey((v) => v + 1)
+      }
+
       if (error) {
         return h('div', { style: { padding: 16, fontSize: 13, opacity: 0.8 } }, '小窝的门打不开了：' + error)
       }
@@ -1020,7 +1048,7 @@ window.__ModuleLoader__.load({
             : null
         ),
 
-        h(Room, { state, items, assets, layout, action, bubble, onHeroClick, config, celebrate }),
+        h(Room, { state, items, assets, layout, action, bubble, onHeroClick, config, celebrate, loot: data.loot }),
 
         // 新玩家引导：早期档位、还没换完第一件时，说清楚"家具会自己变"
         state.tier <= 3 && !state.capped && state.itemIndex === 0
@@ -1108,7 +1136,7 @@ window.__ModuleLoader__.load({
           )
         ),
 
-        // 三小只：图标 + 右边三项属性（数值 + 条形）
+        // 三小只：图标 + 三项属性；生命力显示「当前/上限」；点一下可选冒险档位
         h(
           'div',
           { style: { marginTop: 2 } },
@@ -1117,54 +1145,140 @@ window.__ModuleLoader__.load({
             'div',
             { style: { display: 'flex', gap: 10 } },
             KIDS.map((kid) => {
-              const stats = (state.kids && state.kids[kid.id]) || {}
+              const k = (state.kids && state.kids[kid.id]) || {}
+              const hp = k.hp ?? k.vitality ?? 0
+              const vital = k.vitality ?? 0
+              const resting = k.mode === 'rest'
+              const tierNow = k.tierNow || state.tier
+              const picked = kidPicker === kid.id
               return h(
                 'div',
                 {
                   key: kid.id,
-                  style: { flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }
+                  onClick: () => setKidPicker(picked ? null : kid.id),
+                  style: {
+                    flex: 1,
+                    minWidth: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    cursor: 'pointer',
+                    padding: 2,
+                    borderRadius: 6,
+                    background: picked ? 'rgba(127,127,127,0.16)' : 'transparent'
+                  }
                 },
                 h('img', {
                   src: (assets?.shared?.kids || {})[kid.id],
                   alt: kid.name,
-                  title: kid.name,
-                  style: { width: '38%', maxWidth: 64, flexShrink: 0, display: 'block' }
+                  style: {
+                    width: '38%',
+                    maxWidth: 64,
+                    flexShrink: 0,
+                    display: 'block',
+                    opacity: resting ? 0.6 : 1
+                  }
                 }),
                 h(
                   'div',
-                  { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 } },
-                  h('div', { style: { fontSize: 9, fontWeight: 600, opacity: 0.8 } }, kid.name),
-                  KID_STATS.map((st) =>
+                  { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 } },
+                  h(
+                    'div',
+                    { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 4 } },
+                    h('span', { style: { fontSize: 9, fontWeight: 600, opacity: 0.85 } }, kid.name),
                     h(
-                      'div',
-                      {
-                        key: st.key,
-                        style: {
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 6,
-                          fontSize: 9
-                        }
-                      },
-                      h('span', { style: { flexShrink: 0, opacity: 0.6 } }, st.label),
-                      h(
-                        'span',
-                        {
-                          style: {
-                            flexShrink: 0,
-                            fontVariantNumeric: 'tabular-nums',
-                            fontWeight: 600
-                          }
-                        },
-                        String(stats[st.key] ?? 0)
-                      )
+                      'span',
+                      { style: { fontSize: 8, opacity: 0.55, whiteSpace: 'nowrap' } },
+                      `${resting ? '休息' : '冒险'} · 第${tierNow}档`
+                    )
+                  ),
+                  h(
+                    'div',
+                    { style: { display: 'flex', justifyContent: 'space-between', fontSize: 9 } },
+                    h('span', { style: { opacity: 0.6 } }, '战斗力'),
+                    h('span', { style: { fontWeight: 600, fontVariantNumeric: 'tabular-nums' } }, String(k.power ?? 0))
+                  ),
+                  h(
+                    'div',
+                    { style: { display: 'flex', justifyContent: 'space-between', fontSize: 9 } },
+                    h('span', { style: { opacity: 0.6 } }, '防御力'),
+                    h('span', { style: { fontWeight: 600, fontVariantNumeric: 'tabular-nums' } }, String(k.defense ?? 0))
+                  ),
+                  h(
+                    'div',
+                    { style: { display: 'flex', justifyContent: 'space-between', fontSize: 9 } },
+                    h('span', { style: { opacity: 0.6 } }, '生命力'),
+                    h(
+                      'span',
+                      { style: { fontWeight: 600, fontVariantNumeric: 'tabular-nums' } },
+                      `${Math.floor(hp)}/${vital}`
                     )
                   )
                 )
               )
             })
-          )
+          ),
+          // 点小朋友 → 弹出档位选择
+          kidPicker
+            ? h(
+                'div',
+                {
+                  style: {
+                    marginTop: 6,
+                    padding: 6,
+                    borderRadius: 8,
+                    background: 'rgba(127,127,127,0.12)',
+                    fontSize: 9
+                  }
+                },
+                h('div', { style: { opacity: 0.7, marginBottom: 4 } }, '去哪里冒险？'),
+                h(
+                  'div',
+                  { style: { display: 'flex', flexWrap: 'wrap', gap: 4 } },
+                  [
+                    { key: 'current', label: `当前档（第${state.tier}档）` },
+                    { key: 'random', label: '随机（未集齐）' }
+                  ].map((opt) =>
+                    h(
+                      'button',
+                      {
+                        key: opt.key,
+                        onClick: () => pickTier(opt.key),
+                        style: {
+                          fontSize: 9,
+                          padding: '2px 6px',
+                          borderRadius: 6,
+                          background: 'rgba(255,255,255,0.08)',
+                          border: '1px solid rgba(255,255,255,0.15)',
+                          color: 'inherit',
+                          cursor: 'pointer'
+                        }
+                      },
+                      opt.label
+                    )
+                  ),
+                  Array.from({ length: state.tier }, (_, i) => i + 1).map((n) =>
+                    h(
+                      'button',
+                      {
+                        key: 't' + n,
+                        onClick: () => pickTier(String(n)),
+                        style: {
+                          fontSize: 9,
+                          padding: '2px 6px',
+                          borderRadius: 6,
+                          background: 'rgba(255,255,255,0.08)',
+                          border: '1px solid rgba(255,255,255,0.15)',
+                          color: 'inherit',
+                          cursor: 'pointer'
+                        }
+                      },
+                      `第${n}档`
+                    )
+                  )
+                )
+              )
+            : null
         ),
 
         h(
