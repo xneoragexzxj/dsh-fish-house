@@ -408,6 +408,27 @@ window.__ModuleLoader__.load({
     ]
     const KID_STAT_MAX = 100
 
+    /** 战利品（目前只有第 1 档的 3 件；数据与 index.js 的 LOOT 同步） */
+    const LOOT = [
+      { id: 't1-1', name: '猛犸牙坠', desc: '用远古猛犸象牙雕成的护符，铜环间还嵌着一颗苔藓绿珠。' },
+      { id: 't1-2', name: '先祖鱼骨', desc: '鱼骨上刻满泛蓝光的古老符文，据说是洞中先民的信物。' },
+      { id: 't1-3', name: '古洞晶簇', desc: '从深穴里挖出的琥珀晶簇，岩座上还留着古老的刻纹。' }
+    ]
+
+    /** 战利品沿画面四周一圈排列：顶→右→底→左（顺时针）。
+     *  不足一圈（≤15 件）时先横向排在顶部，方便先看效果。 */
+    const lootPosition = (index, total) => {
+      if (total <= 15) return { x: ((index + 0.5) / total) * 100, y: 7 }
+      const perSide = Math.ceil(total / 4)
+      const side = Math.floor(index / perSide)
+      const k = index % perSide
+      const f = (k + 0.5) / perSide
+      if (side === 0) return { x: f * 100, y: 7 }
+      if (side === 1) return { x: 93, y: f * 100 }
+      if (side === 2) return { x: (1 - f) * 100, y: 93 }
+      return { x: 7, y: (1 - f) * 100 }
+    }
+
     /** 角色待机时的呼吸浮动 + 气泡弹出 */
     const KEYFRAMES = `
 @keyframes fish-house-breath {
@@ -750,7 +771,34 @@ window.__ModuleLoader__.load({
                 zIndex: 6
               }
             })
-          : null
+          : null,
+
+        // 战利品：沿画面四周一圈（顶部左→右、右边上→下、底部右→左、左边下→上）
+        h(
+          'div',
+          { style: { position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 5 } },
+          LOOT.map((item, i) => {
+            const pos = lootPosition(i, LOOT.length)
+            return h('img', {
+              key: item.id,
+              src: (assets?.shared?.loot || {})[item.id],
+              alt: item.name,
+              title: `${item.name} — ${item.desc}`,
+              style: {
+                position: 'absolute',
+                left: pos.x + '%',
+                top: pos.y + '%',
+                width: 'auto',
+                height: '5.5%',
+                transform: 'translate(-50%,-50%)',
+                pointerEvents: 'auto',
+                cursor: 'default',
+                display: 'block',
+                filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.55))'
+              }
+            })
+          })
+        )
       )
     }
 

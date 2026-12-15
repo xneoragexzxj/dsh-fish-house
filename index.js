@@ -52,6 +52,14 @@ function freshKids() {
   return out
 }
 
+/** 战利品：围绕房间一圈的 60 件（20 档 × 3）。先放第 1 档（原始山洞）的 3 件，
+ *  其余档位以后补；顺序即沿圈顺序（顶部左→右、右边上→下、底部右→左、左边下→上）。 */
+const LOOT = [
+  { id: 't1-1', tier: 1, name: '猛犸牙坠', desc: '用远古猛犸象牙雕成的护符，铜环间还嵌着一颗苔藓绿珠。' },
+  { id: 't1-2', tier: 1, name: '先祖鱼骨', desc: '鱼骨上刻满泛蓝光的古老符文，据说是洞中先民的信物。' },
+  { id: 't1-3', tier: 1, name: '古洞晶簇', desc: '从深穴里挖出的琥珀晶簇，岩座上还留着古老的刻纹。' }
+]
+
 export const name = 'fish-house'
 export const inject = ['commands', 'agents']
 
@@ -631,7 +639,7 @@ export function apply(ctx, config = {}) {
     const loadShared = (tierNumber) => {
       const key = `__shared_${tierNumber}`
       if (assetCache.has(key)) return assetCache.get(key)
-      const out = { hero: {}, customers: {}, fx: {}, kids: {} }
+      const out = { hero: {}, customers: {}, fx: {}, kids: {}, loot: {} }
       // 角色按档存放：assets/hero/t1、t5、t12
       const heroDir = join(HERE, 'assets', 'hero', `t${tierNumber}`)
       const heroDirFallback = join(HERE, 'assets', 'hero', 't1')
@@ -653,6 +661,10 @@ export function apply(ctx, config = {}) {
       for (const k of KIDS) {
         const data = readWebp(join(HERE, 'assets', 'kids', `${k.id}.webp`))
         if (data) out.kids[k.id] = data
+      }
+      for (const item of LOOT) {
+        const data = readWebp(join(HERE, 'assets', 'loot', `${item.id}.webp`))
+        if (data) out.loot[item.id] = data
       }
       assetCache.set(key, out)
       return out
