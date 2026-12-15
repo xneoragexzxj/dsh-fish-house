@@ -400,11 +400,11 @@ window.__ModuleLoader__.load({
       { id: 'mage', name: '小法师' },
       { id: 'ranger', name: '小游侠' }
     ]
-    /** 三小只的三项属性：标签 + 条形颜色；上限 100（和 host 的 KID_STAT_MAX 一致） */
+    /** 三小只的三项属性（只显示数值） */
     const KID_STATS = [
-      { key: 'power', label: '战斗力', color: '#f0705a' },
-      { key: 'defense', label: '防御力', color: '#57b6f0' },
-      { key: 'vitality', label: '活力', color: '#4ec9a0' }
+      { key: 'power', label: '战斗力' },
+      { key: 'defense', label: '防御力' },
+      { key: 'vitality', label: '生命力' }
     ]
     const KID_STAT_MAX = 100
 
@@ -1046,14 +1046,20 @@ window.__ModuleLoader__.load({
                 }),
                 h(
                   'div',
-                  { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 } },
+                  { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 } },
                   h('div', { style: { fontSize: 9, fontWeight: 600, opacity: 0.8 } }, kid.name),
                   KID_STATS.map((st) =>
                     h(
                       'div',
                       {
                         key: st.key,
-                        style: { display: 'flex', alignItems: 'center', gap: 3, fontSize: 8 }
+                        style: {
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 6,
+                          fontSize: 9
+                        }
                       },
                       h('span', { style: { flexShrink: 0, opacity: 0.6 } }, st.label),
                       h(
@@ -1061,21 +1067,11 @@ window.__ModuleLoader__.load({
                         {
                           style: {
                             flexShrink: 0,
-                            width: 18,
-                            textAlign: 'right',
-                            fontVariantNumeric: 'tabular-nums'
+                            fontVariantNumeric: 'tabular-nums',
+                            fontWeight: 600
                           }
                         },
                         String(stats[st.key] ?? 0)
-                      ),
-                      h(
-                        'div',
-                        { style: { flex: 1, minWidth: 0 } },
-                        h(ProgressBar, {
-                          ratio: Math.min(1, (stats[st.key] ?? 0) / KID_STAT_MAX),
-                          color: st.color,
-                          height: 4
-                        })
                       )
                     )
                   )
