@@ -443,7 +443,8 @@ function startKidAdventure(state, kid) {
 function kidFight(state, kid, kidDef) {
   const tier = kid.tierNow
   const D = KID_DIFFICULTY[tier - 1] ?? 13
-  const pHurt = clampRange(0.05 + 0.35 * (D / Math.max(1, kid.power) - 1), 0.03, 0.9)
+  // 受伤率：基础 12% + 35%×(难度/战斗力−1)，下限 10%、上限 90%
+  const pHurt = clampRange(0.12 + 0.35 * (D / Math.max(1, kid.power) - 1), 0.1, 0.9)
   if (Math.random() < pHurt) {
     const reduction = 1 - kid.defense / (kid.defense + D)
     kid.hp -= D * (0.3 + Math.random() * 0.7) * reduction
