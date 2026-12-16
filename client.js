@@ -1240,16 +1240,17 @@ window.__ModuleLoader__.load({
                 onClick: openWardrobe,
                 style: {
                   marginLeft: 'auto',
-                  fontSize: 10,
-                  padding: '2px 8px',
-                  borderRadius: 6,
+                  fontSize: 13,
+                  padding: '4px 10px',
+                  borderRadius: 8,
                   background: 'rgba(255,255,255,0.08)',
                   border: '1px solid rgba(255,255,255,0.15)',
                   color: 'inherit',
                   cursor: 'pointer'
                 }
               },
-              '👗 衣柜'
+              h('span', { style: { fontSize: 17, lineHeight: 1 } }, '👗'),
+              ' 衣柜'
             )
           ),
           tierDesc
