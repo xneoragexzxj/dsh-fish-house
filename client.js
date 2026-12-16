@@ -1176,21 +1176,22 @@ window.__ModuleLoader__.load({
         setReloadKey((v) => v + 1)
       }
 
-      // 衣柜：打开时拉一次 20 档造型缩略图 + 特殊换装列表
+      // 衣柜：20 档造型缩略图只拉一次；特殊换装列表每次打开都刷新（解锁状态会随金币变）
       const openWardrobe = async () => {
         setWardrobeOpen((v) => !v)
-        if (heroes && outfits) return
-        try {
-          const j = await (await fetch('/fish-house/heroes', { cache: 'no-store' })).json()
-          setHeroes(Array.isArray(j.heroes) ? j.heroes : [])
-        } catch {
-          setHeroes([])
+        if (!heroes) {
+          try {
+            const j = await (await fetch('/fish-house/heroes', { cache: 'no-store' })).json()
+            setHeroes(Array.isArray(j.heroes) ? j.heroes : [])
+          } catch {
+            setHeroes([])
+          }
         }
         try {
           const j2 = await (await fetch('/fish-house/outfits', { cache: 'no-store' })).json()
           setOutfits(Array.isArray(j2.outfits) ? j2.outfits : [])
         } catch {
-          setOutfits([])
+          setOutfits((v) => v || [])
         }
       }
       const chooseWear = async (tierArg) => {
