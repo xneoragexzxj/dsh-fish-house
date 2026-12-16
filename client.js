@@ -400,15 +400,7 @@ window.__ModuleLoader__.load({
       { id: 'mage', name: '雯雯' },
       { id: 'ranger', name: '湘湘' }
     ]
-    /** 三小只的三项属性（只显示数值） */
-    const KID_STATS = [
-      { key: 'power', label: '战斗力' },
-      { key: 'defense', label: '防御力' },
-      { key: 'vitality', label: '生命力' }
-    ]
-    const KID_STAT_MAX = 100
-
-    /** 战利品（目前只有第 1 档的 3 件；数据与 index.js 的 LOOT 同步） */
+    /** 战利品兜底数据（正常情况下来自 host 的 state 接口里的 loot 列表） */
     const LOOT = [
       { id: 't1-1', name: '猛犸牙坠', desc: '用远古猛犸象牙雕成的护符，铜环间还嵌着一颗苔藓绿珠。' },
       { id: 't1-2', name: '先祖鱼骨', desc: '鱼骨上刻满泛蓝光的古老符文，据说是洞中先民的信物。' },

@@ -1034,9 +1034,11 @@ export function apply(ctx, config = {}) {
           // hero 可选：换装时角色立绘用选的造型（档位数字 或 特殊换装 id），房间素材仍用当前档位
           const heroRaw = String(url.searchParams.get('hero') ?? '')
           const outfit = SPECIAL_OUTFITS.find((o) => o.id === heroRaw)
+          // 没解锁的换装不给立绘（防止直接改 URL 看）
+          const outfitAllowed = outfit && (state.coins || 0) >= outfit.cost
           let heroTier = tier
           let shared
-          if (outfit) {
+          if (outfitAllowed) {
             shared = { ...loadShared(tier), hero: loadOutfitHero(outfit.id) }
           } else {
             const heroNumber = Number(heroRaw || '0')
