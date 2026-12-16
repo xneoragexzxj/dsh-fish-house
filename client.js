@@ -415,6 +415,9 @@ window.__ModuleLoader__.load({
       { id: 't1-3', name: '古洞晶簇', desc: '从深穴里挖出的琥珀晶簇，岩座上还留着古老的刻纹。' }
     ]
 
+    /** 每件战利品需要的碎片数（100 片制，和 index.js 的 LOOT_SHARD_MAX 一致） */
+    const LOOT_SHARD_MAX = 100
+
     /** 战利品沿画面四周一圈排列：顶→右→底→左（顺时针）。
      *  不足一圈（≤15 件）时先横向排在顶部，方便先看效果。
      *  上下两排左右内缩 LOOT_INSET_X%、左右两列上下内缩 LOOT_INSET_Y%：
@@ -829,8 +832,8 @@ window.__ModuleLoader__.load({
           { style: { position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 5 } },
           lootList.map((item, i) => {
             const pos = lootPosition(i, lootList.length)
-            const shards = Math.min(10, Math.max(0, lootShards[item.id] || 0))
-            const owned = shards >= 10
+            const shards = Math.min(LOOT_SHARD_MAX, Math.max(0, lootShards[item.id] || 0))
+            const owned = shards >= LOOT_SHARD_MAX
             return h('img', {
               key: item.id,
               src: (assets?.shared?.loot || {})[item.id],
@@ -860,7 +863,7 @@ window.__ModuleLoader__.load({
         hoverLoot !== null && lootList[hoverLoot]
           ? (() => {
               const item = lootList[hoverLoot]
-              const shards = Math.min(10, Math.max(0, lootShards[item.id] || 0))
+              const shards = Math.min(LOOT_SHARD_MAX, Math.max(0, lootShards[item.id] || 0))
               const pos = lootPosition(hoverLoot, lootList.length)
               const above = pos.y >= 50
               const x = Math.max(26, Math.min(74, pos.x))
@@ -889,7 +892,7 @@ window.__ModuleLoader__.load({
                 },
                 `${(tiers || []).find((t) => t.tier === item.tier)
                   ? `第 ${item.tier} 档 · ${(tiers || []).find((t) => t.tier === item.tier).name}｜`
-                  : `第 ${item.tier} 档｜`}${item.name} — ${item.desc} · 碎片 ${shards}/10`
+                  : `第 ${item.tier} 档｜`}${item.name} — ${item.desc} · 碎片 ${shards}/${LOOT_SHARD_MAX}`
               )
             })()
           : null

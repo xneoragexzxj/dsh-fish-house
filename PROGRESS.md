@@ -521,6 +521,11 @@ description:
 - 前端：生命力显示「当前/上限」；未集齐的战利品显示半透明影子；tooltip 显示 `碎片 x/10`
 - 测试：`test/adventure.mjs`（初始状态、成长、碎片、档位接口）
 
+**碎片 100 片制（2026-12-16）**
+- 每件战利品 10 → **100 片**（`LOOT_SHARD_MAX`），`KID_DROP_RATE` ×10 → 整体获取节奏不变
+- 存档加 `shardMax`：旧存档没有该字段 → 按 10 片制 ×10 迁移（进度等价）；`migrate.mjs` 加了两个测试
+- 前端：`owned = shards >= LOOT_SHARD_MAX`，tooltip 显示 `碎片 x/100`
+
 **休息表现（2026-12-16）**
 - 休息立绘：`assets/kids/rest-{warrior,mage,ranger}.webp`（Seedream 生成，400px 透明底）
 - 低血量（< 20%）图标泛红 + 🩹

@@ -53,10 +53,11 @@ const KID_DIFFICULTY = [
   958, 1096, 1249, 1409, 1583, 1767, 1965, 2180, 2408, 2651
 ]
 
-/** 每档基础掉率（index 0 = 第 1 档）：中等用户每档 21 碎片（= 该档 30 碎片的 70%）定标 */
+/** 每档基础掉率（index 0 = 第 1 档）：中等用户每档 210 碎片（该档 300 碎片的 70%）定标。
+ *  100 片制：比原来 10 片制的概率 ×10，整体获取节奏不变。 */
 const KID_DROP_RATE = [
-  0.0389, 0.039, 0.039, 0.0323, 0.028, 0.0281, 0.0268, 0.0238, 0.0221, 0.0207,
-  0.0195, 0.0176, 0.0168, 0.0154, 0.0145, 0.0135, 0.0125, 0.0117, 0.011, 0.0102
+  0.389, 0.39, 0.39, 0.323, 0.28, 0.281, 0.268, 0.238, 0.221, 0.207,
+  0.195, 0.176, 0.168, 0.154, 0.145, 0.135, 0.125, 0.117, 0.11, 0.102
 ]
 
 function freshKids() {
@@ -163,6 +164,9 @@ const LOOT = [
   { id: 't20-3', tier: 20, name: '量子水滴', desc: '一滴永远不干的水，折射出整条星河。' }
 ]
 
+/** 每件战利品需要的碎片数（100 片制；原来是 10 片制，整体节奏不变） */
+const LOOT_SHARD_MAX = 100
+
 export const name = 'fish-house'
 export const inject = ['commands', 'agents']
 
@@ -189,8 +193,9 @@ function freshState() {
     capped: false,
     // 三小只的属性（战斗力 / 防御力 / 生命力），由「游历战斗」往上加
     kids: freshKids(),
-    // 战利品碎片：loot id → 0..10（10 片合成一件）
+    // 战利品碎片：loot id → 0..LOOT_SHARD_MAX（100 片合成一件）
     lootShards: {},
+    shardMax: LOOT_SHARD_MAX,
     // 顾客访客（2026-12-15 移到 host 端结算）：
     // visitorProgress 是「下一位客人还差多少」的累加器，lastVisitor 给前端做动画
     visitorProgress: 0,
@@ -273,11 +278,17 @@ function loadState() {
     state.kids = kids
 
     const rawShards = state.lootShards && typeof state.lootShards === 'object' ? state.lootShards : {}
+    // 旧存档（没有 shardMax 字段）是 10 片制 → 迁移到 100 片制：数量 ×10，进度等价
+    const rawShardMax = Number(raw.shardMax)
+    const shardMaxPrev = Number.isFinite(rawShardMax) && rawShardMax > 0 ? rawShardMax : 10
+    const shardScale = LOOT_SHARD_MAX / shardMaxPrev
     const shards = {}
     for (const item of LOOT) {
-      shards[item.id] = Math.max(0, Math.min(10, Math.floor(Number(rawShards[item.id]) || 0)))
+      const v = Math.floor(Number(rawShards[item.id]) || 0)
+      shards[item.id] = Math.max(0, Math.min(LOOT_SHARD_MAX, Math.round(v * shardScale)))
     }
     state.lootShards = shards
+    state.shardMax = LOOT_SHARD_MAX
 
     state.visitorProgress = Math.max(0, Number(state.visitorProgress) || 0)
     if (!state.lastVisitor || typeof state.lastVisitor !== 'object' || typeof state.lastVisitor.key !== 'string') {
@@ -405,7 +416,7 @@ function resolveKidTier(state, kid) {
     const candidates = []
     for (const t of TIER_LIST) {
       if (t.tier > state.tier) break
-      const hasLoot = LOOT.some((l) => l.tier === t.tier && (state.lootShards[l.id] || 0) < 10)
+      const hasLoot = LOOT.some((l) => l.tier === t.tier && (state.lootShards[l.id] || 0) < LOOT_SHARD_MAX)
       if (hasLoot) candidates.push(t.tier)
     }
     if (candidates.length) return candidates[Math.floor(Math.random() * candidates.length)]
@@ -446,13 +457,13 @@ function kidFight(state, kid, kidDef) {
   else kid.vitality += 1
 
   // 战利品碎片：只掉该档还没集齐的
-  const loots = LOOT.filter((l) => l.tier === tier && (state.lootShards[l.id] || 0) < 10)
+  const loots = LOOT.filter((l) => l.tier === tier && (state.lootShards[l.id] || 0) < LOOT_SHARD_MAX)
   if (loots.length) {
     const base = KID_DROP_RATE[tier - 1] ?? 0.03
     const mult = clampRange(kid.power / D, 0.5, 1.5)
     if (Math.random() < base * mult) {
       const pick = loots[Math.floor(Math.random() * loots.length)]
-      state.lootShards[pick.id] = Math.min(10, (state.lootShards[pick.id] || 0) + 1)
+      state.lootShards[pick.id] = Math.min(LOOT_SHARD_MAX, (state.lootShards[pick.id] || 0) + 1)
     }
   }
 }

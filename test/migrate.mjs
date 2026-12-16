@@ -59,6 +59,16 @@ seed({ version: 99, tier: 16, itemIndex: 3, itemProgress: 0.5, coins: 3000 })
 s = readState()
 check('更高版本的存档 → 重置', [s.tier, s.coins], [1, 0])
 
+// 4b) 旧的 10 片制存档 → 迁移到 100 片制（×10，进度等价）
+seed({ version: 1, itemsPerTier: 6, tier: 1, itemIndex: 1, itemProgress: 0, pool: 0, coins: 0, capped: false, lootShards: { 't1-1': 3, 't1-2': 10 }, lastSettledAt: Date.now() })
+s = readState()
+check('旧 10 片制 → 碎片 ×10', [s.lootShards['t1-1'], s.lootShards['t1-2'], s.shardMax], [30, 100, 100])
+
+// 4c) 新的 100 片制存档 → 原样保留
+seed({ version: 1, itemsPerTier: 6, tier: 1, itemIndex: 1, itemProgress: 0, pool: 0, coins: 0, capped: false, shardMax: 100, lootShards: { 't1-1': 42 }, lastSettledAt: Date.now() })
+s = readState()
+check('新 100 片制 → 原样保留', [s.lootShards['t1-1'], s.shardMax], [42, 100])
+
 // 5) 损坏文件 → 重置不崩
 writeFileSync(FILE, '{ not json')
 s = readState()
