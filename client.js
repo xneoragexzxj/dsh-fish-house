@@ -507,7 +507,7 @@ window.__ModuleLoader__.load({
 
     /* ---------------------------- 房间 ---------------------------- */
 
-    function Room({ state, items, assets, layout, action, bubble, onHeroClick, config, celebrate, loot, returning }) {
+    function Room({ state, items, assets, layout, action, bubble, onHeroClick, config, celebrate, loot, returning, tiers }) {
       const tierAssets = assets?.tierAssets || {}
       const hero = assets?.shared?.hero || {}
       const bg = tierAssets.background
@@ -887,7 +887,9 @@ window.__ModuleLoader__.load({
                     boxShadow: '0 4px 12px rgba(0,0,0,0.45)'
                   }
                 },
-                `${item.name} — ${item.desc} · 碎片 ${shards}/10`
+                `${(tiers || []).find((t) => t.tier === item.tier)
+                  ? `第 ${item.tier} 档 · ${(tiers || []).find((t) => t.tier === item.tier).name}｜`
+                  : `第 ${item.tier} 档｜`}${item.name} — ${item.desc} · 碎片 ${shards}/10`
               )
             })()
           : null
@@ -1127,7 +1129,7 @@ window.__ModuleLoader__.load({
             : null
         ),
 
-        h(Room, { state, items, assets, layout, action, bubble, onHeroClick, config, celebrate, loot: data.loot, returning }),
+        h(Room, { state, items, assets, layout, action, bubble, onHeroClick, config, celebrate, loot: data.loot, returning, tiers: data.tiers }),
 
         // 新玩家引导：早期档位、还没换完第一件时，说清楚"家具会自己变"
         state.tier <= 3 && !state.capped && state.itemIndex === 0

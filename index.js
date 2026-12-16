@@ -926,6 +926,7 @@ export function apply(ctx, config = {}) {
           json(res, 200, {
             state,
             loot: LOOT,
+            tiers: TIER_LIST.map((t) => ({ tier: t.tier, name: t.name })),
             tierName: tier.name,
             tierDesc: tier.desc ?? '',
             tierHouse: tier.house ?? '',
