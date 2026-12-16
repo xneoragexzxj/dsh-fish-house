@@ -14,7 +14,7 @@ MAP = {
     "gold": {
         "idle": "image-1f9d9c5c.jpg",
         "work": "image-4ca5aa43.jpg",
-        "work2": "image-31cc19c3.jpg",
+        "work2": "image-ddcc4124.jpg",
         "hold": "image-3d5c5083.jpg",
         "rest": "image-bf442fc3.jpg",
         "welcome": "image-ad0ad4cc.jpg",
@@ -30,7 +30,7 @@ MAP = {
     "eva": {
         "idle": "image-5f38413b.jpg",
         "work": "image-512b2dc2.jpg",
-        "work2": "image-b2847105.jpg",
+        "work2": "image-42a50b5d.jpg",
         "hold": "image-4317a2fd.jpg",
         "rest": "image-1628c484.jpg",
         "welcome": "image-75de9d47.jpg",
