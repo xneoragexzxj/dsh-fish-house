@@ -424,6 +424,13 @@ window.__ModuleLoader__.load({
      *  上下排缩一点让开角落；左右列内缩少一点，竖向间距才能大于图标高度、不挤在一起。 */
     const LOOT_INSET_X = 10
     const LOOT_INSET_Y = 4
+    /** 终极物品：四个角内侧（战利品环的夹角里） */
+    const RELIC_POS = {
+      'relic-tl': { x: 15, y: 15 },
+      'relic-tr': { x: 85, y: 15 },
+      'relic-bl': { x: 15, y: 85 },
+      'relic-br': { x: 85, y: 85 }
+    }
     const lootPosition = (index, total) => {
       if (total <= 15) return { x: ((index + 0.5) / total) * 100, y: 5.5 }
       const perSide = Math.ceil(total / 4)
@@ -510,12 +517,13 @@ window.__ModuleLoader__.load({
 
     /* ---------------------------- 房间 ---------------------------- */
 
-    function Room({ state, items, assets, layout, action, bubble, onHeroClick, config, celebrate, loot, returning, tiers }) {
+    function Room({ state, items, assets, layout, action, bubble, onHeroClick, config, celebrate, loot, returning, tiers, relics }) {
       const tierAssets = assets?.tierAssets || {}
       const hero = assets?.shared?.hero || {}
       const bg = tierAssets.background
       const lootList = loot && loot.length ? loot : LOOT
       const lootShards = state?.lootShards || {}
+      const relicList = relics && relics.length ? relics : []
 
       // 敲打动作两帧交替（有第二帧才启用）
       const [frame2, setFrame2] = React.useState(false)
@@ -537,6 +545,8 @@ window.__ModuleLoader__.load({
       const [showCoin, setShowCoin] = React.useState(false)
       // 战利品悬停提示：用自定义 tooltip（原生 title 属性有 ~1 秒延迟）
       const [hoverLoot, setHoverLoot] = React.useState(null)
+      // 终极物品悬停（只显示名字）
+      const [hoverRelic, setHoverRelic] = React.useState(null)
       const seenVisitor = React.useRef(null)
       const visitorTimers = React.useRef([])
 
@@ -859,6 +869,70 @@ window.__ModuleLoader__.load({
           })
         ),
 
+        // 终极物品：四个角内侧，2 倍大小（未获得也是半透明影子）
+        relicList.map((rel) => {
+          const pos = RELIC_POS[rel.id] || { x: 15, y: 15 }
+          const shards = Math.min(LOOT_SHARD_MAX, Math.max(0, lootShards[rel.id] || 0))
+          const owned = shards >= LOOT_SHARD_MAX
+          return h('img', {
+            key: rel.id,
+            src: (assets?.shared?.relics || {})[rel.id],
+            alt: rel.name,
+            onMouseEnter: () => setHoverRelic(rel),
+            onMouseLeave: () => setHoverRelic(null),
+            style: {
+              position: 'absolute',
+              left: pos.x + '%',
+              top: pos.y + '%',
+              height: '11%',
+              width: 'auto',
+              transform: 'translate(-50%,-50%)',
+              pointerEvents: 'auto',
+              cursor: 'default',
+              display: 'block',
+              opacity: owned ? 1 : 0.8,
+              filter: owned
+                ? 'drop-shadow(0 3px 5px rgba(0,0,0,0.6))'
+                : 'grayscale(1) brightness(1.45) contrast(1.05) drop-shadow(0 1px 2px rgba(0,0,0,0.6)) drop-shadow(0 0 2px rgba(255,255,255,0.55))',
+              zIndex: 5
+            }
+          })
+        }),
+
+        // 终极物品悬停提示：只显示名字（五个字）
+        hoverRelic
+          ? (() => {
+              const pos = RELIC_POS[hoverRelic.id] || { x: 15, y: 15 }
+              const above = pos.y >= 50
+              const x = Math.max(26, Math.min(74, pos.x))
+              return h(
+                'div',
+                {
+                  style: {
+                    position: 'absolute',
+                    left: x + '%',
+                    top: above ? undefined : `calc(${pos.y}% + 8%)`,
+                    bottom: above ? `calc(${100 - pos.y}% + 8%)` : undefined,
+                    transform: 'translateX(-50%)',
+                    padding: '5px 10px',
+                    borderRadius: 8,
+                    background: 'rgba(15,17,24,0.93)',
+                    border: '1px solid rgba(255,255,255,0.18)',
+                    color: '#fff',
+                    fontSize: 10,
+                    lineHeight: 1.5,
+                    textAlign: 'center',
+                    maxWidth: '46%',
+                    pointerEvents: 'none',
+                    zIndex: 8,
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.45)'
+                  }
+                },
+                hoverRelic.name
+              )
+            })()
+          : null,
+
         // 战利品悬停提示：跟随被指向的图标（顶部那排显示在下方，底部那排显示在上方）
         hoverLoot !== null && lootList[hoverLoot]
           ? (() => {
@@ -1132,7 +1206,7 @@ window.__ModuleLoader__.load({
             : null
         ),
 
-        h(Room, { state, items, assets, layout, action, bubble, onHeroClick, config, celebrate, loot: data.loot, returning, tiers: data.tiers }),
+        h(Room, { state, items, assets, layout, action, bubble, onHeroClick, config, celebrate, loot: data.loot, returning, tiers: data.tiers, relics: data.relics }),
 
         // 新玩家引导：早期档位、还没换完第一件时，说清楚"家具会自己变"
         state.tier <= 3 && !state.capped && state.itemIndex === 0

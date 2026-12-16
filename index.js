@@ -167,6 +167,17 @@ const LOOT = [
 /** 每件战利品需要的碎片数（100 片制；原来是 10 片制，整体节奏不变） */
 const LOOT_SHARD_MAX = 100
 
+/** 终极物品：四个角内侧的 4 件，每件 100 片；任一档的战斗都可能掉（概率极小）。 */
+const RELICS = [
+  { id: 'relic-tl', name: '大海的拥抱' },
+  { id: 'relic-tr', name: '渴望与索取' },
+  { id: 'relic-bl', name: '抹去的伤痕' },
+  { id: 'relic-br', name: '颠覆的梦境' }
+]
+
+/** 每场战斗掉终极碎片的概率（重度 6x 用户 20 档 ≈ 每件 65/100 片） */
+const RELIC_DROP_RATE = 0.067
+
 export const name = 'fish-house'
 export const inject = ['commands', 'agents']
 
@@ -194,7 +205,7 @@ function freshState() {
     // 三小只的属性（战斗力 / 防御力 / 生命力），由「游历战斗」往上加
     kids: freshKids(),
     // 战利品碎片：loot id → 0..LOOT_SHARD_MAX（100 片合成一件）
-    lootShards: {},
+    lootShards: Object.fromEntries([...LOOT, ...RELICS].map((x) => [x.id, 0])),
     shardMax: LOOT_SHARD_MAX,
     // 顾客访客（2026-12-15 移到 host 端结算）：
     // visitorProgress 是「下一位客人还差多少」的累加器，lastVisitor 给前端做动画
@@ -283,7 +294,7 @@ function loadState() {
     const shardMaxPrev = Number.isFinite(rawShardMax) && rawShardMax > 0 ? rawShardMax : 10
     const shardScale = LOOT_SHARD_MAX / shardMaxPrev
     const shards = {}
-    for (const item of LOOT) {
+    for (const item of [...LOOT, ...RELICS]) {
       const v = Math.floor(Number(rawShards[item.id]) || 0)
       shards[item.id] = Math.max(0, Math.min(LOOT_SHARD_MAX, Math.round(v * shardScale)))
     }
@@ -465,6 +476,15 @@ function kidFight(state, kid, kidDef) {
     const mult = clampRange(kid.power / D, 0.5, 1.5)
     if (Math.random() < base * mult) {
       const pick = loots[Math.floor(Math.random() * loots.length)]
+      state.lootShards[pick.id] = Math.min(LOOT_SHARD_MAX, (state.lootShards[pick.id] || 0) + 1)
+    }
+  }
+
+  // 终极碎片：任一档的战斗都可能掉（概率极小），随机一件还没集齐的
+  if (Math.random() < RELIC_DROP_RATE) {
+    const candidates = RELICS.filter((r) => (state.lootShards[r.id] || 0) < LOOT_SHARD_MAX)
+    if (candidates.length) {
+      const pick = candidates[Math.floor(Math.random() * candidates.length)]
       state.lootShards[pick.id] = Math.min(LOOT_SHARD_MAX, (state.lootShards[pick.id] || 0) + 1)
     }
   }
@@ -890,7 +910,7 @@ export function apply(ctx, config = {}) {
     const loadShared = (tierNumber) => {
       const key = `__shared_${tierNumber}`
       if (assetCache.has(key)) return assetCache.get(key)
-      const out = { hero: {}, customers: {}, fx: {}, kids: {}, kidsRest: {}, loot: {} }
+      const out = { hero: {}, customers: {}, fx: {}, kids: {}, kidsRest: {}, loot: {}, relics: {} }
       // 角色按档存放：assets/hero/t1、t5、t12
       const heroDir = join(HERE, 'assets', 'hero', `t${tierNumber}`)
       const heroDirFallback = join(HERE, 'assets', 'hero', 't1')
@@ -919,6 +939,10 @@ export function apply(ctx, config = {}) {
         const data = readWebp(join(HERE, 'assets', 'loot', `${item.id}.webp`))
         if (data) out.loot[item.id] = data
       }
+      for (const r of RELICS) {
+        const data = readWebp(join(HERE, 'assets', 'relics', `${r.id}.webp`))
+        if (data) out.relics[r.id] = data
+      }
       assetCache.set(key, out)
       return out
     }
@@ -939,6 +963,7 @@ export function apply(ctx, config = {}) {
           json(res, 200, {
             state,
             loot: LOOT,
+            relics: RELICS,
             tiers: TIER_LIST.map((t) => ({ tier: t.tier, name: t.name })),
             tierName: tier.name,
             tierDesc: tier.desc ?? '',
