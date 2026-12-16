@@ -548,6 +548,10 @@ description:
 - `assets?tier=&hero=` 支持 hero 档位单独拉取（房间仍用当前档位）
 - 测试：`test/wardrobe.mjs`
 
+**路由准入（2026-12-16）**
+- 全部 7 个 `/fish-house/*` 路由在 handler 开头调用 `connection.requestRejection(req)`（DSH 的 Host/Origin + 浏览器会话认证）；被拒返回 401/403
+- 没有 `connection` 服务的宿主（测试等）保持旧行为；`test/admission.mjs` 验证
+
 **三套特殊换装（2026-12-16）**
 - `SPECIAL_OUTFITS`：gold 黄金圣衣 15 万 / mecha 机甲少女 25 万 / eva 紫绿驾驶服 35 万（**累计金币解锁**，不扣金币）
 - 素材：`assets/outfits/{gold,mecha,eva}/idle.webp`（Seedream 图生图，400px 透明底；`tools/build_outfits.py`）

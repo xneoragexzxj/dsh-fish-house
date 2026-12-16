@@ -907,6 +907,28 @@ export function apply(ctx, config = {}) {
   ctx.inject(['webServer'], (webCtx) => {
     const assetCache = new Map()
 
+    // DSH 路由准入：Web 宿主里由 connection 服务做 Host/Origin 校验 + 浏览器会话认证
+    // （和 /api、插件 bundle 一样的检查）。没有该服务的宿主（命令行/测试等）保持旧行为。
+    const rejected = (req, res) => {
+      let connection
+      try {
+        connection = Reflect.get(webCtx, 'connection') || ctx.get?.('connection')
+      } catch {
+        connection = undefined
+      }
+      if (!connection || typeof connection.requestRejection !== 'function') return false
+      let rejection
+      try {
+        rejection = connection.requestRejection(req)
+      } catch {
+        rejection = 401
+      }
+      if (rejection === undefined) return false
+      res.statusCode = rejection
+      res.end()
+      return true
+    }
+
     const readWebp = (file) => {
       try {
         if (!existsSync(file)) return null
@@ -992,6 +1014,7 @@ export function apply(ctx, config = {}) {
       kind: 'exact',
       path: '/fish-house/state',
       handler: (req, res) => {
+        if (rejected(req, res)) return
         try {
           const state = settle(loadState(), cfg)
           saveState(state)
@@ -1026,6 +1049,7 @@ export function apply(ctx, config = {}) {
     webCtx.effect(() => webCtx.webServer.register({
       kind: 'exact',
       path: '/fish-house/assets',      handler: (req, res) => {
+        if (rejected(req, res)) return
         try {
           const url = new URL(req.url ?? '/', 'http://127.0.0.1')
           const tierNumber = Number(url.searchParams.get('tier') ?? '0')
@@ -1062,6 +1086,7 @@ export function apply(ctx, config = {}) {
       kind: 'exact',
       path: '/fish-house/coins',
       handler: (req, res) => {
+        if (rejected(req, res)) return
         try {
           const url = new URL(req.url ?? '/', 'http://127.0.0.1')
           const amount = Math.floor(Number(url.searchParams.get('add') ?? '0'))
@@ -1082,6 +1107,7 @@ export function apply(ctx, config = {}) {
       kind: 'exact',
       path: '/fish-house/kid-tier',
       handler: (req, res) => {
+        if (rejected(req, res)) return
         try {
           const url = new URL(req.url ?? '/', 'http://127.0.0.1')
           const kidId = String(url.searchParams.get('kid') ?? '')
@@ -1113,6 +1139,7 @@ export function apply(ctx, config = {}) {
       kind: 'exact',
       path: '/fish-house/heroes',
       handler: (req, res) => {
+        if (rejected(req, res)) return
         try {
           const fallback = readWebp(join(HERE, 'assets', 'hero', 't1', 'idle.webp'))
           const heroes = TIER_LIST.map((t) => ({
@@ -1132,6 +1159,7 @@ export function apply(ctx, config = {}) {
       kind: 'exact',
       path: '/fish-house/wardrobe',
       handler: (req, res) => {
+        if (rejected(req, res)) return
         try {
           const url = new URL(req.url ?? '/', 'http://127.0.0.1')
           const raw = String(url.searchParams.get('tier') ?? '').trim()
@@ -1161,6 +1189,7 @@ export function apply(ctx, config = {}) {
       kind: 'exact',
       path: '/fish-house/outfits',
       handler: (req, res) => {
+        if (rejected(req, res)) return
         try {
           const state = loadState()
           const coins = state.coins || 0
