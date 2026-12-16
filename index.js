@@ -178,6 +178,13 @@ const RELICS = [
 /** 每场战斗掉终极碎片的概率（重度 6x 用户 20 档 ≈ 每件 65/100 片） */
 const RELIC_DROP_RATE = 0.067
 
+/** 特殊换装（累计金币解锁；解锁前只显示名字+条件，不显示缩略图） */
+const SPECIAL_OUTFITS = [
+  { id: 'gold', name: '黄金圣衣', cost: 150000 },
+  { id: 'mecha', name: '机甲少女', cost: 250000 },
+  { id: 'eva', name: '紫绿驾驶服', cost: 350000 }
+]
+
 export const name = 'fish-house'
 export const inject = ['commands', 'agents']
 
@@ -303,15 +310,19 @@ function loadState() {
     state.lootShards = shards
     state.shardMax = LOOT_SHARD_MAX
 
-    // 换装：wear = 正在穿的档位造型（null = 跟随当前档位）；未解锁的造型回退
+    // 换装：wear = 正在穿的档位造型（数字）或特殊换装（字符串 id）；null = 跟随当前档位
     const rawWear = state.wardrobe && typeof state.wardrobe === 'object' ? state.wardrobe.wear : null
-    const wearNum = Number(rawWear)
-    state.wardrobe = {
-      wear:
-        Number.isInteger(wearNum) && wearNum >= 1 && findTier(wearNum) && wearNum <= state.tier
-          ? wearNum
-          : null
+    let wear = null
+    if (typeof rawWear === 'string') {
+      const o = SPECIAL_OUTFITS.find((x) => x.id === rawWear)
+      if (o && (state.coins || 0) >= o.cost) wear = rawWear
+    } else {
+      const wearNum = Number(rawWear)
+      if (Number.isInteger(wearNum) && wearNum >= 1 && findTier(wearNum) && wearNum <= state.tier) {
+        wear = wearNum
+      }
     }
+    state.wardrobe = { wear }
 
     state.visitorProgress = Math.max(0, Number(state.visitorProgress) || 0)
     if (!state.lastVisitor || typeof state.lastVisitor !== 'object' || typeof state.lastVisitor.key !== 'string') {
@@ -959,6 +970,19 @@ export function apply(ctx, config = {}) {
       return out
     }
 
+    const loadOutfitHero = (outfitId) => {
+      const key = `__outfit_${outfitId}`
+      if (assetCache.has(key)) return assetCache.get(key)
+      const dir = join(HERE, 'assets', 'outfits', outfitId)
+      const out = {}
+      for (const name of ['idle', 'work', 'work2', 'hold', 'rest', 'welcome']) {
+        const data = readWebp(join(dir, `${name}.webp`))
+        if (data) out[name] = data
+      }
+      assetCache.set(key, out)
+      return out
+    }
+
     const json = (res, code, payload) => {
       res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify(payload))
@@ -1007,14 +1031,23 @@ export function apply(ctx, config = {}) {
           const tierNumber = Number(url.searchParams.get('tier') ?? '0')
           const state = loadState()
           const tier = Number.isFinite(tierNumber) && tierNumber > 0 ? tierNumber : state.tier
-          // hero 可选：换装时角色立绘用选的档位，房间素材仍用当前档位
-          const heroNumber = Number(url.searchParams.get('hero') ?? '0')
-          const heroTier = Number.isFinite(heroNumber) && heroNumber > 0 && findTier(heroNumber) ? heroNumber : tier
+          // hero 可选：换装时角色立绘用选的造型（档位数字 或 特殊换装 id），房间素材仍用当前档位
+          const heroRaw = String(url.searchParams.get('hero') ?? '')
+          const outfit = SPECIAL_OUTFITS.find((o) => o.id === heroRaw)
+          let heroTier = tier
+          let shared
+          if (outfit) {
+            shared = { ...loadShared(tier), hero: loadOutfitHero(outfit.id) }
+          } else {
+            const heroNumber = Number(heroRaw || '0')
+            heroTier = Number.isFinite(heroNumber) && heroNumber > 0 && findTier(heroNumber) ? heroNumber : tier
+            shared = loadShared(heroTier)
+          }
           json(res, 200, {
             tier,
             heroTier,
             tierAssets: loadTierAssets(tier),
-            shared: loadShared(heroTier)
+            shared
           })
         } catch (error) {
           json(res, 500, { error: String(error?.message ?? error) })
@@ -1103,6 +1136,10 @@ export function apply(ctx, config = {}) {
           const state = settle(loadState(), cfg)
           if (!raw || raw === '0' || raw === 'follow') {
             state.wardrobe = { wear: null }
+          } else if (SPECIAL_OUTFITS.some((o) => o.id === raw)) {
+            const o = SPECIAL_OUTFITS.find((x) => x.id === raw)
+            if ((state.coins || 0) < o.cost) return json(res, 400, { error: 'not enough coins' })
+            state.wardrobe = { wear: raw }
           } else {
             const n = Math.floor(Number(raw))
             if (!Number.isFinite(n) || !findTier(n)) return json(res, 400, { error: 'bad tier' })
@@ -1116,6 +1153,31 @@ export function apply(ctx, config = {}) {
         }
       }
     }), 'dsh-fish-house: wardrobe route')
+
+    // 特殊换装列表：未解锁只有名字+解锁条件（不给缩略图，保留神秘感）
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: '/fish-house/outfits',
+      handler: (req, res) => {
+        try {
+          const state = loadState()
+          const coins = state.coins || 0
+          const outfits = SPECIAL_OUTFITS.map((o) => {
+            const unlocked = coins >= o.cost
+            return {
+              id: o.id,
+              name: o.name,
+              cost: o.cost,
+              unlocked,
+              idle: unlocked ? loadOutfitHero(o.id).idle || null : null
+            }
+          })
+          json(res, 200, { outfits, coins })
+        } catch (error) {
+          json(res, 500, { error: String(error?.message ?? error) })
+        }
+      }
+    }), 'dsh-fish-house: outfits route')
   })
 
   // 常驻心跳：DSH 开着就每 tickMs 推进一次；关掉 DSH 后心跳停止，

@@ -73,6 +73,18 @@ seed({ version: 1, itemsPerTier: 6, tier: 2, itemIndex: 0, itemProgress: 0, pool
 cmds['fish-home'].handler({})
 check('wear 超过档位 → 回退 null', read().wardrobe.wear, null)
 
+// 特殊换装（累计金币解锁）：15 万 / 25 万 / 35 万
+seed({ version: 1, itemsPerTier: 6, tier: 1, itemIndex: 0, itemProgress: 0, pool: 0, coins: 160000, capped: false, lastSettledAt: Date.now() })
+r = call('/fish-house/wardrobe?tier=gold')
+check('金币够 → 可穿黄金圣衣', [r.ok, r.wear], [true, 'gold'])
+r = call('/fish-house/wardrobe?tier=eva')
+check('金币不够 → 报错', r.error !== undefined, true)
+check('wear 仍是 gold', read().wardrobe.wear, 'gold')
+r = call('/fish-house/outfits')
+check(' outfits 3 套', r.outfits.length, 3)
+check('已解锁 → 带缩略图', [r.outfits[0].unlocked, !!r.outfits[0].idle], [true, true])
+check('未解锁 → 不给缩略图', [r.outfits[1].unlocked, r.outfits[1].idle], [false, null])
+
 if (existsSync(FILE)) rmSync(FILE)
 console.log(ok ? '\n衣柜测试通过' : '\n衣柜测试失败')
 process.exit(ok ? 0 : 1)

@@ -992,6 +992,7 @@ window.__ModuleLoader__.load({
       // 换装：衣柜面板是否打开 + 20 档造型缩略图列表
       const [wardrobeOpen, setWardrobeOpen] = React.useState(false)
       const [heroes, setHeroes] = React.useState(null)
+      const [outfits, setOutfits] = React.useState(null)
 
       React.useEffect(() => {
         let alive = true
@@ -1175,16 +1176,21 @@ window.__ModuleLoader__.load({
         setReloadKey((v) => v + 1)
       }
 
-      // 衣柜：打开时拉一次 20 档造型缩略图
+      // 衣柜：打开时拉一次 20 档造型缩略图 + 特殊换装列表
       const openWardrobe = async () => {
         setWardrobeOpen((v) => !v)
-        if (heroes) return
+        if (heroes && outfits) return
         try {
-          const r = await fetch('/fish-house/heroes', { cache: 'no-store' })
-          const j = await r.json()
+          const j = await (await fetch('/fish-house/heroes', { cache: 'no-store' })).json()
           setHeroes(Array.isArray(j.heroes) ? j.heroes : [])
         } catch {
           setHeroes([])
+        }
+        try {
+          const j2 = await (await fetch('/fish-house/outfits', { cache: 'no-store' })).json()
+          setOutfits(Array.isArray(j2.outfits) ? j2.outfits : [])
+        } catch {
+          setOutfits([])
         }
       }
       const chooseWear = async (tierArg) => {
@@ -1293,9 +1299,15 @@ window.__ModuleLoader__.load({
               h(
                 'div',
                 { style: { fontSize: 9, opacity: 0.6, marginBottom: 6 } },
-                state.wardrobe && state.wardrobe.wear
-                  ? `当前穿着：第 ${state.wardrobe.wear} 档造型（升档后保持）`
-                  : '当前穿着：跟随档位'
+                (() => {
+                  const w = state.wardrobe && state.wardrobe.wear
+                  if (!w) return '当前穿着：跟随档位'
+                  if (typeof w === 'string') {
+                    const o = (outfits || []).find((x) => x.id === w)
+                    return `当前穿着：${o ? o.name : w}（已解锁，永久穿）`
+                  }
+                  return `当前穿着：第 ${w} 档造型（升档后保持）`
+                })()
               ),
               h(
                 'div',
@@ -1366,6 +1378,68 @@ window.__ModuleLoader__.load({
                       }
                     }),
                     h('span', { style: { opacity: locked ? 0.5 : 0.8 } }, locked ? '🔒' : String(hero.tier))
+                  )
+                }),
+                // 三套特殊换装：解锁前只有名字 + 条件（无缩略图），解锁后显示可穿
+                (outfits || []).map((o) => {
+                  const active = state.wardrobe && state.wardrobe.wear === o.id
+                  if (!o.unlocked) {
+                    return h(
+                      'div',
+                      {
+                        key: 'o' + o.id,
+                        title: `${o.name} — 累计 ${o.cost} 金解锁`,
+                        style: {
+                          width: 66,
+                          height: 84,
+                          padding: 2,
+                          borderRadius: 8,
+                          border: '1px solid rgba(255,255,255,0.15)',
+                          background: 'rgba(255,255,255,0.03)',
+                          color: 'inherit',
+                          fontSize: 8,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 3,
+                          opacity: 0.8,
+                          textAlign: 'center'
+                        }
+                      },
+                      h('span', { style: { fontSize: 16 } }, '🔒'),
+                      h('span', { style: { lineHeight: 1.2 } }, o.name),
+                      h('span', { style: { opacity: 0.65 } }, `${Math.round(o.cost / 10000)} 万`)
+                    )
+                  }
+                  return h(
+                    'button',
+                    {
+                      key: 'o' + o.id,
+                      onClick: () => chooseWear(o.id),
+                      title: o.name,
+                      style: {
+                        width: 66,
+                        height: 84,
+                        padding: 2,
+                        borderRadius: 8,
+                        cursor: 'pointer',
+                        border: active ? '1px solid rgba(140,200,255,0.9)' : '1px solid rgba(255,255,255,0.15)',
+                        background: 'rgba(255,255,255,0.05)',
+                        color: 'inherit',
+                        fontSize: 8,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'space-between'
+                      }
+                    },
+                    h('img', {
+                      src: o.idle,
+                      alt: o.name,
+                      style: { width: '100%', height: 58, objectFit: 'contain', display: 'block' }
+                    }),
+                    h('span', { style: { opacity: 0.85, lineHeight: 1.2 } }, o.name)
                   )
                 })
               )

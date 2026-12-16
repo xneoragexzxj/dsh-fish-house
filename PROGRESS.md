@@ -550,6 +550,14 @@ description:
 - `assets?tier=&hero=` 支持 hero 档位单独拉取（房间仍用当前档位）
 - 测试：`test/wardrobe.mjs`
 
+**三套特殊换装（2026-12-16）**
+- `SPECIAL_OUTFITS`：gold 黄金圣衣 15 万 / mecha 机甲少女 25 万 / eva 紫绿驾驶服 35 万（**累计金币解锁**，不扣金币）
+- 素材：`assets/outfits/{gold,mecha,eva}/idle.webp`（Seedream 图生图，400px 透明底；`tools/build_outfits.py`）
+- 衣柜面板里**未解锁只显示 🔒 + 名字 + 解锁条件，不给缩略图**；解锁后才给缩略图/可穿
+- `state.wardrobe.wear` 可以是数字（档位造型）或字符串（gold/mecha/eva）或 null
+- 接口：`/fish-house/outfits`（解锁状态 + 已解锁才带 idle 图）、`wardrobe?tier=gold`；`assets?hero=gold`
+- ⚠️ 目前每套只有 **idle** 一张，其他动作（work/work2/hold/rest/welcome）会回退到 idle
+
 **休息表现（2026-12-16）**
 - 休息立绘：`assets/kids/rest-{warrior,mage,ranger}.webp`（Seedream 生成，400px 透明底）
 - 低血量（< 20%）图标泛红 + 🩹
