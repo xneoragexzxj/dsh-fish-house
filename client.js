@@ -899,12 +899,13 @@ window.__ModuleLoader__.load({
           })
         }),
 
-        // 终极物品悬停提示：只显示名字（五个字）
+        // 终极物品悬停提示：名字 + 碎片进度
         hoverRelic
           ? (() => {
               const pos = RELIC_POS[hoverRelic.id] || { x: 15, y: 15 }
               const above = pos.y >= 50
               const x = Math.max(26, Math.min(74, pos.x))
+              const shards = Math.min(LOOT_SHARD_MAX, Math.max(0, lootShards[hoverRelic.id] || 0))
               return h(
                 'div',
                 {
@@ -928,7 +929,12 @@ window.__ModuleLoader__.load({
                     boxShadow: '0 4px 12px rgba(0,0,0,0.45)'
                   }
                 },
-                hoverRelic.name
+                hoverRelic.name,
+                h(
+                  'div',
+                  { style: { fontSize: 9, opacity: 0.75 } },
+                  `碎片 ${shards}/${LOOT_SHARD_MAX}`
+                )
               )
             })()
           : null,
