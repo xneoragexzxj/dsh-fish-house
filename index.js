@@ -207,6 +207,8 @@ function freshState() {
     // 战利品碎片：loot id → 0..LOOT_SHARD_MAX（100 片合成一件）
     lootShards: Object.fromEntries([...LOOT, ...RELICS].map((x) => [x.id, 0])),
     shardMax: LOOT_SHARD_MAX,
+    // 换装：wear = 正在穿的档位造型（null = 跟随当前档位，换档自动换造型）
+    wardrobe: { wear: null },
     // 顾客访客（2026-12-15 移到 host 端结算）：
     // visitorProgress 是「下一位客人还差多少」的累加器，lastVisitor 给前端做动画
     visitorProgress: 0,
@@ -300,6 +302,16 @@ function loadState() {
     }
     state.lootShards = shards
     state.shardMax = LOOT_SHARD_MAX
+
+    // 换装：wear = 正在穿的档位造型（null = 跟随当前档位）；未解锁的造型回退
+    const rawWear = state.wardrobe && typeof state.wardrobe === 'object' ? state.wardrobe.wear : null
+    const wearNum = Number(rawWear)
+    state.wardrobe = {
+      wear:
+        Number.isInteger(wearNum) && wearNum >= 1 && findTier(wearNum) && wearNum <= state.tier
+          ? wearNum
+          : null
+    }
 
     state.visitorProgress = Math.max(0, Number(state.visitorProgress) || 0)
     if (!state.lastVisitor || typeof state.lastVisitor !== 'object' || typeof state.lastVisitor.key !== 'string') {
@@ -995,10 +1007,14 @@ export function apply(ctx, config = {}) {
           const tierNumber = Number(url.searchParams.get('tier') ?? '0')
           const state = loadState()
           const tier = Number.isFinite(tierNumber) && tierNumber > 0 ? tierNumber : state.tier
+          // hero 可选：换装时角色立绘用选的档位，房间素材仍用当前档位
+          const heroNumber = Number(url.searchParams.get('hero') ?? '0')
+          const heroTier = Number.isFinite(heroNumber) && heroNumber > 0 && findTier(heroNumber) ? heroNumber : tier
           json(res, 200, {
             tier,
+            heroTier,
             tierAssets: loadTierAssets(tier),
-            shared: loadShared(tier)
+            shared: loadShared(heroTier)
           })
         } catch (error) {
           json(res, 500, { error: String(error?.message ?? error) })
@@ -1056,6 +1072,50 @@ export function apply(ctx, config = {}) {
         }
       }
     }), 'dsh-fish-house: kid tier route')
+
+    // 衣柜用的全部造型：20 档的 idle 立绘
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: '/fish-house/heroes',
+      handler: (req, res) => {
+        try {
+          const fallback = readWebp(join(HERE, 'assets', 'hero', 't1', 'idle.webp'))
+          const heroes = TIER_LIST.map((t) => ({
+            tier: t.tier,
+            name: t.name,
+            idle: readWebp(join(HERE, 'assets', 'hero', `t${t.tier}`, 'idle.webp')) || fallback
+          }))
+          json(res, 200, { heroes })
+        } catch (error) {
+          json(res, 500, { error: String(error?.message ?? error) })
+        }
+      }
+    }), 'dsh-fish-house: heroes route')
+
+    // 换装：/fish-house/wardrobe?tier=3（空 / 0 / follow = 跟随当前档位）
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: '/fish-house/wardrobe',
+      handler: (req, res) => {
+        try {
+          const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+          const raw = String(url.searchParams.get('tier') ?? '').trim()
+          const state = settle(loadState(), cfg)
+          if (!raw || raw === '0' || raw === 'follow') {
+            state.wardrobe = { wear: null }
+          } else {
+            const n = Math.floor(Number(raw))
+            if (!Number.isFinite(n) || !findTier(n)) return json(res, 400, { error: 'bad tier' })
+            if (n > state.tier) return json(res, 400, { error: 'tier not unlocked' })
+            state.wardrobe = { wear: n }
+          }
+          saveState(state)
+          json(res, 200, { ok: true, wear: state.wardrobe.wear })
+        } catch (error) {
+          json(res, 500, { error: String(error?.message ?? error) })
+        }
+      }
+    }), 'dsh-fish-house: wardrobe route')
   })
 
   // 常驻心跳：DSH 开着就每 tickMs 推进一次；关掉 DSH 后心跳停止，

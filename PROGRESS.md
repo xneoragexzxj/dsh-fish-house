@@ -542,6 +542,14 @@ description:
 - 碎片：复用 `lootShards`，每件 100 片；**每场战斗 6.7% 概率掉 1 片**（任一档都能掉，随机给没集齐的一件）
 - 定标：重度 6x 用户 20 档约 3862 场战斗 → 每件约 65/100 片（60-70%）；`tools/sim_relic.mjs`
 
+**换装（衣柜，2026-12-16）**
+- 复用 20 档的大肥鱼立绘（`assets/hero/t1..t20`，每套 6 动作），**到过该档就免费解锁**
+- 顶部标题栏 `👗 衣柜` 按钮 → 衣柜面板（20 档缩略图，未解锁 🔒 灰显；第一个「🔄 跟随档位」= 默认）
+- `state.wardrobe = { wear: null | 档位 }`：null=跟随当前档位；选了某档就固定穿（升档保持）；**纯外观，不影响数值**
+- 接口：`/fish-house/wardrobe?tier=N|follow`、`/fish-house/heroes`（20 个 idle 缩略图）
+- `assets?tier=&hero=` 支持 hero 档位单独拉取（房间仍用当前档位）
+- 测试：`test/wardrobe.mjs`
+
 **休息表现（2026-12-16）**
 - 休息立绘：`assets/kids/rest-{warrior,mage,ranger}.webp`（Seedream 生成，400px 透明底）
 - 低血量（< 20%）图标泛红 + 🩹

@@ -989,6 +989,9 @@ window.__ModuleLoader__.load({
       // 三小只：点一下选冒险档位；reloadKey 用来手动触发一次重新拉数据
       const [kidPicker, setKidPicker] = React.useState(null)
       const [reloadKey, setReloadKey] = React.useState(0)
+      // 换装：衣柜面板是否打开 + 20 档造型缩略图列表
+      const [wardrobeOpen, setWardrobeOpen] = React.useState(false)
+      const [heroes, setHeroes] = React.useState(null)
 
       React.useEffect(() => {
         let alive = true
@@ -1013,24 +1016,27 @@ window.__ModuleLoader__.load({
         }
       }, [reloadKey])
 
-      // 档位变化时拉一次素材（Host 侧有缓存）
+      // 档位/换装变化时拉一次素材（Host 侧有缓存）
       React.useEffect(() => {
         const tier = data?.state?.tier
-        if (!tier || assetsTier === tier) return
+        if (!tier) return
+        const wear = data?.state?.wardrobe?.wear || 0
+        const key = tier + '|' + wear
+        if (assetsTier === key) return
         let alive = true
-        fetch(ASSET_URL + '?tier=' + tier, { cache: 'no-store' })
+        fetch(ASSET_URL + '?tier=' + tier + (wear ? '&hero=' + wear : ''), { cache: 'no-store' })
           .then((r) => r.json())
           .then((j) => {
             if (alive) {
               setAssets(j)
-              setAssetsTier(tier)
+              setAssetsTier(key)
             }
           })
           .catch(() => {})
         return () => {
           alive = false
         }
-      }, [data?.state?.tier, assetsTier])
+      }, [data?.state?.tier, data?.state?.wardrobe?.wear, assetsTier])
 
       // 角色动作与台词
       const [action, setAction] = React.useState('idle')
@@ -1169,6 +1175,28 @@ window.__ModuleLoader__.load({
         setReloadKey((v) => v + 1)
       }
 
+      // 衣柜：打开时拉一次 20 档造型缩略图
+      const openWardrobe = async () => {
+        setWardrobeOpen((v) => !v)
+        if (heroes) return
+        try {
+          const r = await fetch('/fish-house/heroes', { cache: 'no-store' })
+          const j = await r.json()
+          setHeroes(Array.isArray(j.heroes) ? j.heroes : [])
+        } catch {
+          setHeroes([])
+        }
+      }
+      const chooseWear = async (tierArg) => {
+        try {
+          await fetch('/fish-house/wardrobe?tier=' + encodeURIComponent(tierArg), { cache: 'no-store' })
+        } catch {
+          /* 失败就等下一次轮询 */
+        }
+        setWardrobeOpen(false)
+        setReloadKey((v) => v + 1)
+      }
+
       if (error) {
         return h('div', { style: { padding: 16, fontSize: 13, opacity: 0.8 } }, '小窝的门打不开了：' + error)
       }
@@ -1205,12 +1233,143 @@ window.__ModuleLoader__.load({
             'div',
             { style: { display: 'flex', alignItems: 'baseline', gap: 8 } },
             h('div', { style: { fontSize: 16, fontWeight: 700 } }, tierName),
-            h('div', { style: { fontSize: 10, opacity: 0.5 } }, `第 ${state.tier}/${totalTiers} 档`)
+            h('div', { style: { fontSize: 10, opacity: 0.5 } }, `第 ${state.tier}/${totalTiers} 档`),
+            h(
+              'button',
+              {
+                onClick: openWardrobe,
+                style: {
+                  marginLeft: 'auto',
+                  fontSize: 10,
+                  padding: '2px 8px',
+                  borderRadius: 6,
+                  background: 'rgba(255,255,255,0.08)',
+                  border: '1px solid rgba(255,255,255,0.15)',
+                  color: 'inherit',
+                  cursor: 'pointer'
+                }
+              },
+              '👗 衣柜'
+            )
           ),
           tierDesc
             ? h('div', { style: { fontSize: 11, opacity: 0.55, marginTop: 3, lineHeight: 1.5 } }, tierDesc)
             : null
         ),
+
+        // 衣柜面板：20 档造型（到过就解锁，永久穿）；「跟随档位」是默认
+        wardrobeOpen
+          ? h(
+              'div',
+              {
+                style: {
+                  padding: 8,
+                  borderRadius: 10,
+                  background: 'rgba(127,127,127,0.12)',
+                  fontSize: 10
+                }
+              },
+              h(
+                'div',
+                { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 } },
+                h('span', { style: { fontWeight: 600 } }, '衣柜'),
+                h(
+                  'button',
+                  {
+                    onClick: () => setWardrobeOpen(false),
+                    style: {
+                      background: 'none',
+                      border: 'none',
+                      color: 'inherit',
+                      opacity: 0.6,
+                      cursor: 'pointer',
+                      fontSize: 12
+                    }
+                  },
+                  '✕'
+                )
+              ),
+              h(
+                'div',
+                { style: { fontSize: 9, opacity: 0.6, marginBottom: 6 } },
+                state.wardrobe && state.wardrobe.wear
+                  ? `当前穿着：第 ${state.wardrobe.wear} 档造型（升档后保持）`
+                  : '当前穿着：跟随档位'
+              ),
+              h(
+                'div',
+                { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } },
+                h(
+                  'button',
+                  {
+                    onClick: () => chooseWear('follow'),
+                    style: {
+                      width: 54,
+                      height: 84,
+                      borderRadius: 8,
+                      cursor: 'pointer',
+                      border:
+                        state.wardrobe && state.wardrobe.wear
+                          ? '1px solid rgba(255,255,255,0.15)'
+                          : '1px solid rgba(140,200,255,0.9)',
+                      background: 'rgba(255,255,255,0.05)',
+                      color: 'inherit',
+                      fontSize: 9,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 4
+                    }
+                  },
+                  h('span', { style: { fontSize: 18 } }, '🔄'),
+                  '跟随档位'
+                ),
+                (heroes || []).map((hero) => {
+                  const locked = hero.tier > state.tier
+                  const active = state.wardrobe && state.wardrobe.wear === hero.tier
+                  return h(
+                    'button',
+                    {
+                      key: 'w' + hero.tier,
+                      disabled: locked,
+                      onClick: () => {
+                        if (!locked) chooseWear(hero.tier)
+                      },
+                      title: hero.name,
+                      style: {
+                        width: 54,
+                        height: 84,
+                        padding: 2,
+                        borderRadius: 8,
+                        cursor: locked ? 'default' : 'pointer',
+                        border: active ? '1px solid rgba(140,200,255,0.9)' : '1px solid rgba(255,255,255,0.15)',
+                        background: 'rgba(255,255,255,0.05)',
+                        color: 'inherit',
+                        fontSize: 8,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'space-between'
+                      }
+                    },
+                    h('img', {
+                      src: hero.idle,
+                      alt: '',
+                      style: {
+                        width: '100%',
+                        height: 58,
+                        objectFit: 'contain',
+                        opacity: locked ? 0.22 : 1,
+                        display: 'block'
+                      }
+                    }),
+                    h('span', { style: { opacity: locked ? 0.5 : 0.8 } }, locked ? '🔒' : String(hero.tier))
+                  )
+                })
+              )
+            )
+          : null,
 
         h(Room, { state, items, assets, layout, action, bubble, onHeroClick, config, celebrate, loot: data.loot, returning, tiers: data.tiers, relics: data.relics }),
 
