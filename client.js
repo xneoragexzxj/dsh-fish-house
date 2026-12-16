@@ -547,6 +547,8 @@ window.__ModuleLoader__.load({
       const [hoverLoot, setHoverLoot] = React.useState(null)
       // 终极物品悬停（只显示名字）
       const [hoverRelic, setHoverRelic] = React.useState(null)
+      // 家具悬停（只显示名字）
+      const [hoverItem, setHoverItem] = React.useState(null)
       const seenVisitor = React.useRef(null)
       const visitorTimers = React.useRef([])
 
@@ -721,6 +723,10 @@ window.__ModuleLoader__.load({
             'div',
             {
               key,
+              onMouseEnter: item?.name
+                ? () => setHoverItem({ name: item.name, x: slot[0], y: slot[1] })
+                : undefined,
+              onMouseLeave: item?.name ? () => setHoverItem(null) : undefined,
               style: {
                 position: 'absolute',
                 left: slot[0] + '%',
@@ -935,6 +941,39 @@ window.__ModuleLoader__.load({
                   { style: { fontSize: 9, opacity: 0.75 } },
                   `碎片 ${shards}/${LOOT_SHARD_MAX}`
                 )
+              )
+            })()
+          : null,
+
+        // 家具悬停提示：只显示名字
+        hoverItem
+          ? (() => {
+              const above = hoverItem.y >= 50
+              const x = Math.max(26, Math.min(74, hoverItem.x))
+              return h(
+                'div',
+                {
+                  style: {
+                    position: 'absolute',
+                    left: x + '%',
+                    top: above ? undefined : `calc(${hoverItem.y}% + 6%)`,
+                    bottom: above ? `calc(${100 - hoverItem.y}% + 6%)` : undefined,
+                    transform: 'translateX(-50%)',
+                    padding: '5px 10px',
+                    borderRadius: 8,
+                    background: 'rgba(15,17,24,0.93)',
+                    border: '1px solid rgba(255,255,255,0.18)',
+                    color: '#fff',
+                    fontSize: 10,
+                    lineHeight: 1.5,
+                    textAlign: 'center',
+                    maxWidth: '46%',
+                    pointerEvents: 'none',
+                    zIndex: 8,
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.45)'
+                  }
+                },
+                hoverItem.name
               )
             })()
           : null,
