@@ -417,19 +417,22 @@ window.__ModuleLoader__.load({
 
     /** 战利品沿画面四周一圈排列：顶→右→底→左（顺时针）。
      *  不足一圈（≤15 件）时先横向排在顶部，方便先看效果。
-     *  每排两端内缩 LOOT_INSET%，避免四个角的战利品跟侧边那列挤在一起。 */
-    const LOOT_INSET = 10
+     *  上下两排左右内缩 LOOT_INSET_X%、左右两列上下内缩 LOOT_INSET_Y%：
+     *  上下排缩一点让开角落；左右列内缩少一点，竖向间距才能大于图标高度、不挤在一起。 */
+    const LOOT_INSET_X = 10
+    const LOOT_INSET_Y = 4
     const lootPosition = (index, total) => {
       if (total <= 15) return { x: ((index + 0.5) / total) * 100, y: 5.5 }
       const perSide = Math.ceil(total / 4)
       const side = Math.floor(index / perSide)
       const k = index % perSide
       const f = (k + 0.5) / perSide
-      const along = LOOT_INSET + f * (100 - LOOT_INSET * 2)
-      if (side === 0) return { x: along, y: 5.5 }
-      if (side === 1) return { x: 94.5, y: along }
-      if (side === 2) return { x: 100 - along, y: 94.5 }
-      return { x: 5.5, y: 100 - along }
+      const alongX = LOOT_INSET_X + f * (100 - LOOT_INSET_X * 2)
+      const alongY = LOOT_INSET_Y + f * (100 - LOOT_INSET_Y * 2)
+      if (side === 0) return { x: alongX, y: 5.5 }
+      if (side === 1) return { x: 94.5, y: alongY }
+      if (side === 2) return { x: 100 - alongX, y: 94.5 }
+      return { x: 5.5, y: 100 - alongY }
     }
 
     /** 角色待机时的呼吸浮动 + 气泡弹出 */
