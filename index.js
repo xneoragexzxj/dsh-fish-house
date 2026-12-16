@@ -447,7 +447,8 @@ function kidFight(state, kid, kidDef) {
   const pHurt = clampRange(0.12 + 0.35 * (D / Math.max(1, kid.power) - 1), 0.1, 0.9)
   if (Math.random() < pHurt) {
     const reduction = 1 - kid.defense / (kid.defense + D)
-    kid.hp -= D * (0.3 + Math.random() * 0.7) * reduction
+    // 受伤扣血：满生命的 20%~50%（再按防御减伤）→ 血量才有意义
+    kid.hp -= kid.vitality * (0.2 + Math.random() * 0.3) * reduction
   }
 
   // 成长：按职业权重三项之一 +1

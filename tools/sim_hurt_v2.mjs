@@ -39,7 +39,7 @@ function simKid(kid, d, minutes) {
       while (idx < offs.length && t - advStart >= offs[idx]) {
         idx += 1
         fights += 1
-        if (Math.random() < pHurt(d, power)) hp -= d * rand(0.3, 1) * dmgFactor(def, d)
+        if (Math.random() < pHurt(d, power)) hp -= maxHp * rand(0.2, 0.5) * dmgFactor(def, d)
         const r = Math.random()
         const w = kid.w
         if (r < w[0]) power += 1
