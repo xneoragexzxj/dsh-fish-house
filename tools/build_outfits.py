@@ -1,4 +1,4 @@
-"""三套特殊换装的立绘：Seedream 原图 → 透明底 webp（400px 高）→ assets/outfits/<id>/idle.webp"""
+"""三套特殊换装的立绘：Seedream 原图 → 透明底 webp（400px 高）→ assets/outfits/<id>/<action>.webp"""
 import os
 from collections import deque
 
@@ -11,9 +11,30 @@ OUT_DIR = os.path.join(ROOT, "assets", "outfits")
 HEIGHT = 400
 
 MAP = {
-    "gold": "image-1f9d9c5c.jpg",   # 黄金圣衣
-    "mecha": "image-8de5deb7.jpg",  # 机甲少女
-    "eva": "image-5f38413b.jpg",    # 紫绿驾驶服
+    "gold": {
+        "idle": "image-1f9d9c5c.jpg",
+        "work": "image-4ca5aa43.jpg",
+        "work2": "image-31cc19c3.jpg",
+        "hold": "image-3d5c5083.jpg",
+        "rest": "image-bf442fc3.jpg",
+        "welcome": "image-ad0ad4cc.jpg",
+    },
+    "mecha": {
+        "idle": "image-8de5deb7.jpg",
+        "work": "image-8534c2bb.jpg",
+        "work2": "image-10b01c07.jpg",
+        "hold": "image-3a0f302f.jpg",
+        "rest": "image-04a2a552.jpg",
+        "welcome": "image-2e56dfe5.jpg",
+    },
+    "eva": {
+        "idle": "image-5f38413b.jpg",
+        "work": "image-512b2dc2.jpg",
+        "work2": "image-b2847105.jpg",
+        "hold": "image-4317a2fd.jpg",
+        "rest": "image-1628c484.jpg",
+        "welcome": "image-75de9d47.jpg",
+    },
 }
 
 
@@ -55,16 +76,17 @@ def crop_bbox(im):
 
 
 def main():
-    for outfit_id, filename in MAP.items():
-        src = os.path.join(SRC_DIR, filename)
-        im = crop_bbox(cut_white(Image.open(src)))
-        w = round(im.width * HEIGHT / im.height)
-        im = im.resize((w, HEIGHT), Image.LANCZOS)
+    for outfit_id, actions in MAP.items():
         d = os.path.join(OUT_DIR, outfit_id)
         os.makedirs(d, exist_ok=True)
-        out = os.path.join(d, "idle.webp")
-        im.save(out, "WEBP", quality=92, method=6)
-        print(outfit_id, im.size, os.path.getsize(out) // 1024, "KB")
+        for action, filename in actions.items():
+            src = os.path.join(SRC_DIR, filename)
+            im = crop_bbox(cut_white(Image.open(src)))
+            w = round(im.width * HEIGHT / im.height)
+            im = im.resize((w, HEIGHT), Image.LANCZOS)
+            out = os.path.join(d, action + ".webp")
+            im.save(out, "WEBP", quality=92, method=6)
+            print(outfit_id, action, im.size, os.path.getsize(out) // 1024, "KB")
 
 
 if __name__ == "__main__":
