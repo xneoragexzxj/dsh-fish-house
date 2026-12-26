@@ -46,7 +46,10 @@ $env:DSH_FISH_DEBUG = '1'    # 再启动 DSH
 
 ## 安装
 
-在 DSH 的 **插件 → 添加插件** 里选择本目录即可。插件会自动在右侧栏注册「小窝」标签页。
+- **npm**：`dsh plugin add dsh-bigfish-house`（已发布在 npm，包名 `dsh-bigfish-house`），或在 **插件 → Discover** 里搜索安装
+- **本地目录**：在 DSH 的 **插件 → 添加插件** 里选择本目录即可
+
+插件会自动在右侧栏注册「小窝」标签页。
 
 ## 二十档
 
