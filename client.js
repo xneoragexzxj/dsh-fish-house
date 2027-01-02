@@ -1341,34 +1341,40 @@ window.__ModuleLoader__.load({
                 title: '猜拳',
                 style: { ...HDR_BTN_STYLE, marginLeft: 'auto' }
               },
-              h(
-                'span',
-                {
-                  style: {
-                    position: 'relative',
-                    display: 'inline-block',
-                    width: 19,
-                    height: 19,
-                    lineHeight: 1,
-                    verticalAlign: 'middle'
-                  }
-                },
-                h(
-                  'span',
-                  { style: { position: 'absolute', left: '50%', top: 0, transform: 'translateX(-50%)', fontSize: 10, lineHeight: 1 } },
-                  '✊'
-                ),
-                h(
-                  'span',
-                  { style: { position: 'absolute', left: 0, bottom: 0, fontSize: 10, lineHeight: 1 } },
-                  '✌️'
-                ),
-                h(
-                  'span',
-                  { style: { position: 'absolute', right: 0, bottom: 0, fontSize: 10, lineHeight: 1 } },
-                  '✋'
-                )
-              )
+              (assets?.shared?.rps || {}).icon
+                ? h('img', {
+                    src: assets.shared.rps.icon,
+                    alt: '',
+                    style: { width: 20, height: 20, display: 'block', objectFit: 'contain' }
+                  })
+                : h(
+                    'span',
+                    {
+                      style: {
+                        position: 'relative',
+                        display: 'inline-block',
+                        width: 19,
+                        height: 19,
+                        lineHeight: 1,
+                        verticalAlign: 'middle'
+                      }
+                    },
+                    h(
+                      'span',
+                      { style: { position: 'absolute', left: '50%', top: 0, transform: 'translateX(-50%)', fontSize: 10, lineHeight: 1 } },
+                      '✊'
+                    ),
+                    h(
+                      'span',
+                      { style: { position: 'absolute', left: 0, bottom: 0, fontSize: 10, lineHeight: 1 } },
+                      '✌️'
+                    ),
+                    h(
+                      'span',
+                      { style: { position: 'absolute', right: 0, bottom: 0, fontSize: 10, lineHeight: 1 } },
+                      '✋'
+                    )
+                  )
             ),
             h(
               'button',

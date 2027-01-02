@@ -1001,14 +1001,15 @@ export function apply(ctx, config = {}) {
         const data = readWebp(join(HERE, 'assets', 'relics', `${r.id}.webp`))
         if (data) out.relics[r.id] = data
       }
-      // 猜拳头像：四个角色的小头像 + 大肥鱼输赢反应头像
+      // 猜拳头像：四个角色的小头像 + 大肥鱼输赢反应头像 + 猜拳入口图标
       for (const [avatarKey, file] of [
         ['heroWin', 'hero-win'],
         ['heroLose', 'hero-lose'],
         ['hero', 'hero'],
         ['warrior', 'warrior'],
         ['mage', 'mage'],
-        ['ranger', 'ranger']
+        ['ranger', 'ranger'],
+        ['icon', 'icon']
       ]) {
         const data = readWebp(join(HERE, 'assets', 'rps', `${file}.webp`))
         if (data) out.rps[avatarKey] = data
