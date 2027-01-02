@@ -1026,7 +1026,7 @@ window.__ModuleLoader__.load({
     /** 标题栏小入口按钮（猜拳 / 衣柜）的样式 */
     const HDR_BTN_STYLE = {
       fontSize: 13,
-      padding: '4px 8px',
+      padding: '4px 10px',
       borderRadius: 8,
       background: 'rgba(255,255,255,0.08)',
       border: '1px solid rgba(255,255,255,0.15)',
@@ -1341,7 +1341,34 @@ window.__ModuleLoader__.load({
                 title: '猜拳',
                 style: { ...HDR_BTN_STYLE, marginLeft: 'auto' }
               },
-              '✊✌️🖐'
+              h(
+                'span',
+                {
+                  style: {
+                    position: 'relative',
+                    display: 'inline-block',
+                    width: 17,
+                    height: 17,
+                    lineHeight: 1,
+                    verticalAlign: 'middle'
+                  }
+                },
+                h(
+                  'span',
+                  { style: { position: 'absolute', left: 0, top: 0, fontSize: 10, lineHeight: '17px' } },
+                  '✊'
+                ),
+                h(
+                  'span',
+                  { style: { position: 'absolute', left: 3, top: 1, fontSize: 13, lineHeight: '17px' } },
+                  '✌️'
+                ),
+                h(
+                  'span',
+                  { style: { position: 'absolute', left: 8, top: 0, fontSize: 10, lineHeight: '17px' } },
+                  '✋'
+                )
+              )
             ),
             h(
               'button',
@@ -1350,7 +1377,7 @@ window.__ModuleLoader__.load({
                 title: '衣柜',
                 style: HDR_BTN_STYLE
               },
-              '👗'
+              h('span', { style: { fontSize: 17, lineHeight: 1 } }, '👗')
             )
           ),
           tierDesc
