@@ -185,6 +185,19 @@ const SPECIAL_OUTFITS = [
   { id: 'eva', name: '紫绿驾驶服', cost: 350000 }
 ]
 
+/** 猜拳：可选金币档位 + 三种出拳 */
+const RPS_BETS = [1, 3, 5]
+const RPS_MOVES = ['rock', 'scissors', 'paper']
+
+/** a 是否赢 b（石头 > 剪刀 > 布 > 石头） */
+function rpsBeats(a, b) {
+  return (
+    (a === 'rock' && b === 'scissors') ||
+    (a === 'scissors' && b === 'paper') ||
+    (a === 'paper' && b === 'rock')
+  )
+}
+
 export const name = 'fish-house'
 export const inject = ['commands', 'agents']
 
@@ -955,7 +968,7 @@ export function apply(ctx, config = {}) {
     const loadShared = (tierNumber) => {
       const key = `__shared_${tierNumber}`
       if (assetCache.has(key)) return assetCache.get(key)
-      const out = { hero: {}, customers: {}, fx: {}, kids: {}, kidsRest: {}, loot: {}, relics: {} }
+      const out = { hero: {}, customers: {}, fx: {}, kids: {}, kidsRest: {}, loot: {}, relics: {}, rps: {} }
       // 角色按档存放：assets/hero/t1、t5、t12
       const heroDir = join(HERE, 'assets', 'hero', `t${tierNumber}`)
       const heroDirFallback = join(HERE, 'assets', 'hero', 't1')
@@ -987,6 +1000,11 @@ export function apply(ctx, config = {}) {
       for (const r of RELICS) {
         const data = readWebp(join(HERE, 'assets', 'relics', `${r.id}.webp`))
         if (data) out.relics[r.id] = data
+      }
+      // 猜拳头像：角色赢了 / 输了的头像特写
+      for (const [avatarKey, file] of [['heroWin', 'hero-win'], ['heroLose', 'hero-lose']]) {
+        const data = readWebp(join(HERE, 'assets', 'rps', `${file}.webp`))
+        if (data) out.rps[avatarKey] = data
       }
       assetCache.set(key, out)
       return out
@@ -1209,6 +1227,34 @@ export function apply(ctx, config = {}) {
         }
       }
     }), 'dsh-fish-house: outfits route')
+
+    // 猜拳（大肥鱼）：/fish-house/rps?bet=1&move=rock|scissors|paper
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: '/fish-house/rps',
+      handler: (req, res) => {
+        if (rejected(req, res)) return
+        try {
+          const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+          const bet = Math.floor(Number(url.searchParams.get('bet') ?? '0'))
+          const move = String(url.searchParams.get('move') ?? '')
+          if (!RPS_BETS.includes(bet)) return json(res, 400, { error: 'bad bet' })
+          if (!RPS_MOVES.includes(move)) return json(res, 400, { error: 'bad move' })
+          const state = settle(loadState(), cfg)
+          if ((state.coins || 0) < bet) return json(res, 400, { error: 'not enough coins' })
+          const ai = RPS_MOVES[Math.floor(Math.random() * RPS_MOVES.length)]
+          let result = 'tie'
+          if (rpsBeats(move, ai)) result = 'win'
+          else if (rpsBeats(ai, move)) result = 'lose'
+          const delta = result === 'win' ? bet : result === 'lose' ? -bet : 0
+          state.coins = (state.coins || 0) + delta
+          saveState(state)
+          json(res, 200, { ok: true, bet, move, ai, result, delta, coins: state.coins })
+        } catch (error) {
+          json(res, 500, { error: String(error?.message ?? error) })
+        }
+      }
+    }), 'dsh-fish-house: rps route')
   })
 
   // 常驻心跳：DSH 开着就每 tickMs 推进一次；关掉 DSH 后心跳停止，

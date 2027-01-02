@@ -1012,6 +1012,17 @@ window.__ModuleLoader__.load({
 
     /* ---------------------------- 主视图 ---------------------------- */
 
+    /** 猜拳小按钮的统一样式 */
+    const RPS_BTN_STYLE = {
+      padding: '6px 12px',
+      borderRadius: 8,
+      cursor: 'pointer',
+      border: '1px solid rgba(255,255,255,0.2)',
+      background: 'rgba(255,255,255,0.08)',
+      color: 'inherit',
+      fontSize: 11
+    }
+
     function HouseView() {
       const [data, setData] = React.useState(null)
       const [error, setError] = React.useState(null)
@@ -1024,6 +1035,8 @@ window.__ModuleLoader__.load({
       const [wardrobeOpen, setWardrobeOpen] = React.useState(false)
       const [heroes, setHeroes] = React.useState(null)
       const [outfits, setOutfits] = React.useState(null)
+      // 猜拳：null=没打开；{ bet, result, busy, error }
+      const [rps, setRps] = React.useState(null)
 
       React.useEffect(() => {
         let alive = true
@@ -1181,7 +1194,7 @@ window.__ModuleLoader__.load({
         return () => clearInterval(timer)
       }, [])
 
-      // 点击角色 → 招手 + 台词
+      // 点击角色 → 招手 + 台词 + 打开猜拳
       const onHeroClick = () => {
         lastTouch.current = Date.now()
         const tier = data?.state?.tier
@@ -1189,6 +1202,7 @@ window.__ModuleLoader__.load({
         const pool = Math.random() < 0.4 && tierLines.length ? tierLines : TALK.click
         playAction('welcome', 1600)
         say(pick(pool))
+        setRps((v) => v || { bet: 1, result: null, busy: false, error: '' })
       }
 
       // 给小朋友选冒险档位（tierArg: 'current' | 'random' | 数字）
@@ -1233,6 +1247,29 @@ window.__ModuleLoader__.load({
         }
         setWardrobeOpen(false)
         setReloadKey((v) => v + 1)
+      }
+
+      // 猜拳：出拳 → 服务端结算金币
+      const playRps = async (move) => {
+        if (!rps || rps.busy) return
+        const bet = rps.bet
+        setRps((v) => (v ? { ...v, busy: true, error: '' } : v))
+        try {
+          const res = await fetch(`/fish-house/rps?bet=${bet}&move=${encodeURIComponent(move)}`, {
+            cache: 'no-store'
+          })
+          const j = await res.json()
+          if (j.ok) {
+            setRps((v) => (v ? { ...v, busy: false, result: j } : v))
+            setReloadKey((k) => k + 1)
+          } else {
+            setRps((v) =>
+              v ? { ...v, busy: false, error: j.error === 'not enough coins' ? '金币不够啦～' : '出拳失败啦' } : v
+            )
+          }
+        } catch {
+          setRps((v) => (v ? { ...v, busy: false, error: '网络出错啦' } : v))
+        }
       }
 
       if (error) {
@@ -1475,6 +1512,144 @@ window.__ModuleLoader__.load({
                   )
                 })
               )
+            )
+          : null,
+
+        // 猜拳面板：点大肥鱼打开
+        rps
+          ? h(
+              'div',
+              {
+                style: {
+                  padding: 10,
+                  borderRadius: 12,
+                  background: 'rgba(127,127,127,0.14)',
+                  fontSize: 11,
+                  marginTop: 8
+                }
+              },
+              h(
+                'div',
+                { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 } },
+                h('span', { style: { fontWeight: 700 } }, '猜拳 · 大肥鱼'),
+                h(
+                  'button',
+                  {
+                    onClick: () => setRps(null),
+                    style: { background: 'none', border: 'none', color: 'inherit', opacity: 0.6, cursor: 'pointer', fontSize: 13 }
+                  },
+                  '✕'
+                )
+              ),
+              rps.result
+                ? (() => {
+                    const r = rps.result
+                    const rpsAssets = assets?.shared?.rps || {}
+                    const avatar = r.result === 'win' ? rpsAssets.heroLose : r.result === 'lose' ? rpsAssets.heroWin : null
+                    const caption =
+                      r.result === 'win'
+                        ? `你赢了！+${r.delta} 金币`
+                        : r.result === 'lose'
+                          ? `你输了！${r.delta} 金币`
+                          : '平局！不赚不赔'
+                    const who = r.result === 'win' ? '大肥鱼输了' : r.result === 'lose' ? '大肥鱼赢了' : ''
+                    const moveName = { rock: '石头', scissors: '剪刀', paper: '布' }
+                    return h(
+                      'div',
+                      { style: { textAlign: 'center' } },
+                      avatar
+                        ? h('img', {
+                            src: avatar,
+                            alt: who,
+                            style: { width: 150, height: 150, objectFit: 'contain', display: 'block', margin: '0 auto' }
+                          })
+                        : null,
+                      h('div', { style: { fontSize: 14, fontWeight: 700, marginTop: 4 } }, caption),
+                      h(
+                        'div',
+                        { style: { opacity: 0.75, marginTop: 2 } },
+                        `你出${moveName[r.move] || r.move}，大肥鱼出${moveName[r.ai] || r.ai}${who ? ' · ' + who : ''}`
+                      ),
+                      h(
+                        'div',
+                        { style: { display: 'flex', gap: 8, marginTop: 8, justifyContent: 'center' } },
+                        h(
+                          'button',
+                          {
+                            onClick: () => setRps((v) => (v ? { ...v, result: null, busy: false, error: '' } : v)),
+                            style: RPS_BTN_STYLE
+                          },
+                          '再来一局'
+                        ),
+                        h('button', { onClick: () => setRps(null), style: RPS_BTN_STYLE }, '收手')
+                      )
+                    )
+                  })()
+                : h(
+                    'div',
+                    null,
+                    h('div', { style: { opacity: 0.7, marginBottom: 6 } }, `选个档位（当前 ${state.coins || 0} 金）：`),
+                    h(
+                      'div',
+                      { style: { display: 'flex', gap: 6, marginBottom: 8 } },
+                      [1, 3, 5].map((b) =>
+                        h(
+                          'button',
+                          {
+                            key: 'bet' + b,
+                            disabled: (state.coins || 0) < b,
+                            onClick: () => setRps((v) => (v ? { ...v, bet: b, error: '' } : v)),
+                            style: {
+                              flex: 1,
+                              padding: '6px 0',
+                              borderRadius: 8,
+                              cursor: (state.coins || 0) < b ? 'default' : 'pointer',
+                              border:
+                                rps.bet === b
+                                  ? '1px solid rgba(140,200,255,0.9)'
+                                  : '1px solid rgba(255,255,255,0.15)',
+                              background: 'rgba(255,255,255,0.05)',
+                              color: 'inherit',
+                              fontSize: 11,
+                              opacity: (state.coins || 0) < b ? 0.35 : 1
+                            }
+                          },
+                          `${b} 金币`
+                        )
+                      )
+                    ),
+                    h(
+                      'div',
+                      { style: { display: 'flex', gap: 6 } },
+                      [
+                        ['rock', '✊ 石头'],
+                        ['scissors', '✌️ 剪刀'],
+                        ['paper', '🖐 布']
+                      ].map(([m, label]) =>
+                        h(
+                          'button',
+                          {
+                            key: m,
+                            disabled: rps.busy,
+                            onClick: () => playRps(m),
+                            style: {
+                              flex: 1,
+                              padding: '10px 0',
+                              borderRadius: 8,
+                              cursor: 'pointer',
+                              border: '1px solid rgba(255,255,255,0.2)',
+                              background: 'rgba(255,255,255,0.08)',
+                              color: 'inherit',
+                              fontSize: 12,
+                              opacity: rps.busy ? 0.5 : 1
+                            }
+                          },
+                          label
+                        )
+                      )
+                    ),
+                    rps.error ? h('div', { style: { color: '#ff8080', marginTop: 6 } }, rps.error) : null
+                  )
             )
           : null,
 

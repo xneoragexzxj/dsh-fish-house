@@ -1,0 +1,59 @@
+"""猜拳头像：Seedream 原图 → 透明底方形 webp（256px）→ assets/rps/hero-win.webp、hero-lose.webp"""
+import os
+from collections import deque
+
+import numpy as np
+from PIL import Image
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+SRC_DIR = r"D:\dsh-work\dsh-image-gen"
+OUT_DIR = os.path.join(ROOT, "assets", "rps")
+SIZE = 256
+
+MAP = {
+    "hero-win": "image-ad8ea5f2.jpg",   # 大肥鱼赢了（开心）
+    "hero-lose": "image-808e91df.jpg",  # 大肥鱼输了（鼓腮委屈）
+}
+
+
+def cut_white(im):
+    rgb = im.convert("RGB")
+    a = np.array(rgb).astype(np.int16)
+    white = (a[..., 0] > 236) & (a[..., 1] > 236) & (a[..., 2] > 236)
+    h, w = white.shape
+    visited = np.zeros_like(white, dtype=bool)
+    dq = deque()
+    for x in range(w):
+        for y in (0, h - 1):
+            if white[y, x] and not visited[y, x]:
+                visited[y, x] = True
+                dq.append((y, x))
+    for y in range(h):
+        for x in (0, w - 1):
+            if white[y, x] and not visited[y, x]:
+                visited[y, x] = True
+                dq.append((y, x))
+    while dq:
+        y, x = dq.popleft()
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            ny, nx = y + dy, x + dx
+            if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx] and white[ny, nx]:
+                visited[ny, nx] = True
+                dq.append((ny, nx))
+    alpha = np.where(visited, 0, 255).astype(np.uint8)
+    return Image.fromarray(np.dstack([np.array(rgb), alpha]), "RGBA")
+
+
+def main():
+    os.makedirs(OUT_DIR, exist_ok=True)
+    for name, filename in MAP.items():
+        src = os.path.join(SRC_DIR, filename)
+        im = cut_white(Image.open(src))
+        im = im.resize((SIZE, SIZE), Image.LANCZOS)
+        out = os.path.join(OUT_DIR, name + ".webp")
+        im.save(out, "WEBP", quality=92, method=6)
+        print(name, im.size, os.path.getsize(out) // 1024, "KB")
+
+
+if __name__ == "__main__":
+    main()
