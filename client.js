@@ -1331,7 +1331,7 @@ window.__ModuleLoader__.load({
           null,
           h(
             'div',
-            { style: { display: 'flex', alignItems: 'baseline', gap: 8 } },
+            { style: { display: 'flex', alignItems: 'center', gap: 8 } },
             h('div', { style: { fontSize: 16, fontWeight: 700 } }, tierName),
             h('div', { style: { fontSize: 10, opacity: 0.5 } }, `第 ${state.tier}/${totalTiers} 档`),
             h(
@@ -1345,7 +1345,7 @@ window.__ModuleLoader__.load({
                 ? h('img', {
                     src: assets.shared.rps.icon,
                     alt: '',
-                    style: { width: 20, height: 20, display: 'block', objectFit: 'contain' }
+                    style: { width: 17, height: 17, display: 'block', objectFit: 'contain' }
                   })
                 : h(
                     'span',
