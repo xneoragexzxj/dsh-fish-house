@@ -1221,7 +1221,9 @@ window.__ModuleLoader__.load({
         const pool = Math.random() < 0.4 && tierLines.length ? tierLines : TALK.click
         playAction('welcome', 1600)
         say(pick(pool))
-        setRps((v) => v || { who: 'hero', bet: 1, result: null, busy: false, error: '' })
+        setRps((v) =>
+          v ? { ...v, who: 'hero', result: null, error: '' } : { who: 'hero', bet: 1, result: null, busy: false, error: '' }
+        )
       }
 
       // 给小朋友选冒险档位（tierArg: 'current' | 'random' | 数字）
@@ -1594,13 +1596,15 @@ window.__ModuleLoader__.load({
                       'button',
                       {
                         onClick: () => setRps((v) => (v ? { ...v, who: null, result: null, busy: false, error: '' } : v)),
+                        disabled: rps.busy,
                         title: '换人',
                         style: {
                           padding: 0,
                           border: '1px solid rgba(255,255,255,0.2)',
                           borderRadius: 8,
                           background: 'none',
-                          cursor: 'pointer',
+                          cursor: rps.busy ? 'default' : 'pointer',
+                          opacity: rps.busy ? 0.5 : 1,
                           overflow: 'hidden'
                         }
                       },
@@ -1744,6 +1748,9 @@ window.__ModuleLoader__.load({
                           )
                         )
                       ),
+                      (state.coins || 0) < rps.bet
+                        ? h('div', { style: { color: '#ffb86b', marginBottom: 6 } }, '金币不够啦，换个低一点的档位～')
+                        : null,
                       h(
                         'div',
                         { style: { display: 'flex', gap: 6 } },
@@ -1756,18 +1763,18 @@ window.__ModuleLoader__.load({
                             'button',
                             {
                               key: m,
-                              disabled: rps.busy,
+                              disabled: rps.busy || (state.coins || 0) < rps.bet,
                               onClick: () => playRps(m),
                               style: {
                                 flex: 1,
                                 padding: '10px 0',
                                 borderRadius: 8,
-                                cursor: 'pointer',
+                                cursor: rps.busy || (state.coins || 0) < rps.bet ? 'default' : 'pointer',
                                 border: '1px solid rgba(255,255,255,0.2)',
                                 background: 'rgba(255,255,255,0.08)',
                                 color: 'inherit',
                                 fontSize: 12,
-                                opacity: rps.busy ? 0.5 : 1
+                                opacity: rps.busy || (state.coins || 0) < rps.bet ? 0.5 : 1
                               }
                             },
                             label
