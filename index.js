@@ -1005,6 +1005,7 @@ export function apply(ctx, config = {}) {
       for (const [avatarKey, file] of [
         ['heroWin', 'hero-win'],
         ['heroLose', 'hero-lose'],
+        ['heroTie', 'hero-tie'],
         ['hero', 'hero'],
         ['warrior', 'warrior'],
         ['mage', 'mage'],

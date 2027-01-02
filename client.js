@@ -1670,7 +1670,7 @@ window.__ModuleLoader__.load({
                           ? rpsAssets[whoId + 'Lose']
                           : r.result === 'lose'
                             ? rpsAssets[whoId + 'Win']
-                            : null
+                            : rpsAssets[whoId + 'Tie']
                       const avatar = reaction || (r.result === 'tie' ? null : rpsAssets[whoId])
                       const caption =
                         r.result === 'win'
