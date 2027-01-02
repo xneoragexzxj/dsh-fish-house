@@ -2070,7 +2070,11 @@ window.__ModuleLoader__.load({
                 marginBottom: 4
               }
             },
-            h('span', null, `💰 ${state.coins || 0} 金`),
+            h(
+              'span',
+              { title: '当前金币可用于猜拳；累计金币（历史最高）用于解锁顾客和特殊换装' },
+              `💰 金币 ${state.coins || 0} · 累计 ${maxCoinsNow} 金`
+            ),
             h('span', { style: { opacity: 0.7 } }, '做点小生意')
           ),
           h(
@@ -2085,7 +2089,7 @@ window.__ModuleLoader__.load({
                 )
               : null,
             nextUnlock
-              ? `下一位顾客：${CUSTOMER_NAMES[nextUnlock.key] || nextUnlock.key}（再攒 ${Math.max(0, nextUnlock.at - maxCoinsNow)} 金）`
+              ? `下一位顾客：${CUSTOMER_NAMES[nextUnlock.key] || nextUnlock.key}（累计再攒 ${Math.max(0, nextUnlock.at - maxCoinsNow)} 金）`
               : '全部 11 位顾客都认识啦'
           ),
           h(
