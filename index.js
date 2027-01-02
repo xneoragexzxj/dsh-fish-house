@@ -1010,6 +1010,15 @@ export function apply(ctx, config = {}) {
         ['warrior', 'warrior'],
         ['mage', 'mage'],
         ['ranger', 'ranger'],
+        ['warriorWin', 'warrior-win'],
+        ['warriorLose', 'warrior-lose'],
+        ['warriorTie', 'warrior-tie'],
+        ['mageWin', 'mage-win'],
+        ['mageLose', 'mage-lose'],
+        ['mageTie', 'mage-tie'],
+        ['rangerWin', 'ranger-win'],
+        ['rangerLose', 'ranger-lose'],
+        ['rangerTie', 'ranger-tie'],
         ['icon', 'icon']
       ]) {
         const data = readWebp(join(HERE, 'assets', 'rps', `${file}.webp`))

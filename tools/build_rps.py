@@ -18,6 +18,16 @@ MAP = {
     "warrior": "image-94148436.jpg",    # 畅畅小头像
     "mage": "image-107b0d5d.jpg",       # 雯雯小头像
     "ranger": "image-e4496dff.jpg",     # 湘湘小头像
+    # 三小只的猜拳表情：赢了 / 输了 / 平局
+    "warrior-win": "image-14a18cca.jpg",
+    "warrior-lose": "image-24806ef8.jpg",
+    "warrior-tie": "image-f3a0e427.jpg",
+    "mage-win": "image-0dc72461.jpg",
+    "mage-lose": "image-2623b1ef.jpg",
+    "mage-tie": "image-00628ba8.jpg",
+    "ranger-win": "image-44440b7a.jpg",
+    "ranger-lose": "image-b248a6c4.jpg",
+    "ranger-tie": "image-58181e5e.jpg",
 }
 
 
