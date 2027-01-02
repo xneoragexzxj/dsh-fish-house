@@ -231,6 +231,8 @@ function freshState() {
     itemProgress: 0,
     pool: 0,
     coins: 0,
+    // 历史最高金币：顾客 / 特殊换装的解锁按「到过的最高金币」算（猜拳输掉不会掉解锁）
+    maxCoins: 0,
     capped: false,
     // 三小只的属性（战斗力 / 防御力 / 生命力），由「游历战斗」往上加
     kids: freshKids(),
@@ -282,6 +284,8 @@ function loadState() {
     state.itemProgress = Math.max(0, Math.min(1, Number(state.itemProgress) || 0))
     state.pool = Math.max(0, Number(state.pool) || 0)
     state.coins = Math.max(0, Math.floor(Number(state.coins) || 0))
+    // 历史最高金币（老存档没有该字段 → 先用当前金币补上）
+    state.maxCoins = Math.max(state.coins, Math.floor(Number(state.maxCoins) || 0))
     const numOr = (v, fallback) => {
       const n = Number(v)
       return Number.isFinite(n) ? Math.max(0, n) : fallback
@@ -338,7 +342,7 @@ function loadState() {
     let wear = null
     if (typeof rawWear === 'string') {
       const o = SPECIAL_OUTFITS.find((x) => x.id === rawWear)
-      if (o && (state.coins || 0) >= o.cost) wear = rawWear
+      if (o && state.maxCoins >= o.cost) wear = rawWear
     } else {
       const wearNum = Number(rawWear)
       if (Number.isInteger(wearNum) && wearNum >= 1 && findTier(wearNum) && wearNum <= state.tier) {
@@ -384,6 +388,8 @@ function loadState() {
 }
 
 function saveState(state) {
+  // 每次保存都把历史最高金币刷新到不低于当前金币（所有加金币的路径都经过这里）
+  state.maxCoins = Math.max(state.maxCoins || 0, state.coins || 0)
   const dir = stateDir()
   mkdirSync(dir, { recursive: true })
   const file = statePath()
@@ -453,7 +459,7 @@ function rollCoins(visitor) {
 
 /** 来一位客人：直接入账，并返回一条访客记录给前端播动画 */
 function spawnVisitor(state) {
-  const pool = CUSTOMER_UNLOCKS.filter((c) => state.coins >= c.at).map((c) => c.key)
+  const pool = CUSTOMER_UNLOCKS.filter((c) => (state.maxCoins ?? state.coins) >= c.at).map((c) => c.key)
   if (!pool.length) return null
   const key = pool[Math.floor(Math.random() * pool.length)]
   const amount = rollCoins(key)
@@ -1104,8 +1110,8 @@ export function apply(ctx, config = {}) {
           // hero 可选：换装时角色立绘用选的造型（档位数字 或 特殊换装 id），房间素材仍用当前档位
           const heroRaw = String(url.searchParams.get('hero') ?? '')
           const outfit = SPECIAL_OUTFITS.find((o) => o.id === heroRaw)
-          // 没解锁的换装不给立绘（防止直接改 URL 看）
-          const outfitAllowed = outfit && (state.coins || 0) >= outfit.cost
+          // 没解锁的换装不给立绘（防止直接改 URL 看）；按历史最高金币判定解锁
+          const outfitAllowed = outfit && state.maxCoins >= outfit.cost
           let heroTier = tier
           let shared
           if (outfitAllowed) {
@@ -1214,7 +1220,7 @@ export function apply(ctx, config = {}) {
             state.wardrobe = { wear: null }
           } else if (SPECIAL_OUTFITS.some((o) => o.id === raw)) {
             const o = SPECIAL_OUTFITS.find((x) => x.id === raw)
-            if ((state.coins || 0) < o.cost) return json(res, 400, { error: 'not enough coins' })
+            if (state.maxCoins < o.cost) return json(res, 400, { error: 'not enough coins' })
             state.wardrobe = { wear: raw }
           } else {
             const n = Math.floor(Number(raw))
@@ -1239,8 +1245,9 @@ export function apply(ctx, config = {}) {
         try {
           const state = loadState()
           const coins = state.coins || 0
+          const unlockedMax = Math.max(state.maxCoins || 0, coins)
           const outfits = SPECIAL_OUTFITS.map((o) => {
-            const unlocked = coins >= o.cost
+            const unlocked = unlockedMax >= o.cost
             return {
               id: o.id,
               name: o.name,

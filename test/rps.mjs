@@ -94,6 +94,24 @@ const poor = call('bet=1&move=rock')
 check('金币不到 10 → 第一档也锁着', poor.error === 'bet locked')
 check('被拒时金币不变', read().coins === 1)
 
+// 猜拳输掉金币不会把「特殊换装」的解锁锁回去（解锁看历史最高金币 maxCoins）
+seed({ version: 1, itemsPerTier: 6, tier: 1, itemIndex: 0, itemProgress: 0, pool: 0, coins: 100, maxCoins: 160000, capped: false, lastSettledAt: Date.now() })
+let outfitsOut = ''
+routes['/fish-house/outfits'].handler(
+  { url: '/fish-house/outfits', headers: {} },
+  { writeHead: () => {}, end: (s) => { outfitsOut = s } }
+)
+const gold = JSON.parse(outfitsOut).outfits.find((o) => o.id === 'gold')
+check('金币掉到门槛下 → 特殊换装仍解锁（按历史最高）', gold && gold.unlocked === true)
+
+let wearOut = ''
+routes['/fish-house/wardrobe'].handler(
+  { url: '/fish-house/wardrobe?tier=gold', headers: {} },
+  { writeHead: () => {}, end: (s) => { wearOut = s } }
+)
+const wearRes = JSON.parse(wearOut)
+check('金币掉到门槛下 → 仍能穿黄金圣衣', wearRes.ok === true && wearRes.wear === 'gold')
+
 if (existsSync(FILE)) rmSync(FILE)
 console.log(ok ? '\n猜拳测试通过' : '\n猜拳测试失败')
 process.exit(ok ? 0 : 1)

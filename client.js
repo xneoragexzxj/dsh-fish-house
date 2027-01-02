@@ -1338,7 +1338,9 @@ window.__ModuleLoader__.load({
       const mult = 1 + ((config?.maxMultiplier || 6) - 1) * Math.max(0, Math.min(1, poolRatio))
       const layout = layoutFor(state.tier)
       const coinsNow = state.coins || 0
-      const nextUnlock = CUSTOMER_UNLOCKS.find((c) => c.at > coinsNow)
+      // 顾客解锁看「到过的最高金币」（猜拳输掉不会把顾客锁回去）
+      const maxCoinsNow = Math.max(state.maxCoins || 0, coinsNow)
+      const nextUnlock = CUSTOMER_UNLOCKS.find((c) => c.at > maxCoinsNow)
 
       return h(
         'div',
@@ -2068,7 +2070,7 @@ window.__ModuleLoader__.load({
                 marginBottom: 4
               }
             },
-            h('span', null, `💰 累计 ${state.coins || 0} 金`),
+            h('span', null, `💰 ${state.coins || 0} 金`),
             h('span', { style: { opacity: 0.7 } }, '做点小生意')
           ),
           h(
@@ -2083,7 +2085,7 @@ window.__ModuleLoader__.load({
                 )
               : null,
             nextUnlock
-              ? `下一位顾客：${CUSTOMER_NAMES[nextUnlock.key] || nextUnlock.key}（再攒 ${nextUnlock.at - (state.coins || 0)} 金）`
+              ? `下一位顾客：${CUSTOMER_NAMES[nextUnlock.key] || nextUnlock.key}（再攒 ${Math.max(0, nextUnlock.at - maxCoinsNow)} 金）`
               : '全部 11 位顾客都认识啦'
           ),
           h(
