@@ -185,8 +185,18 @@ const SPECIAL_OUTFITS = [
   { id: 'eva', name: '紫绿驾驶服', cost: 350000 }
 ]
 
-/** 猜拳：可选金币档位 + 三种出拳 */
-const RPS_BETS = [1, 3, 5]
+/** 猜拳：押注档位 + 解锁门槛（金币达到 at 才解锁该档）；三种出拳 */
+const RPS_BETS = [
+  { bet: 1, at: 10 },
+  { bet: 3, at: 50 },
+  { bet: 5, at: 100 },
+  { bet: 20, at: 500 },
+  { bet: 50, at: 1000 },
+  { bet: 100, at: 3000 },
+  { bet: 200, at: 5000 },
+  { bet: 500, at: 10000 },
+  { bet: 1000, at: 20000 }
+]
 const RPS_MOVES = ['rock', 'scissors', 'paper']
 
 /** a 是否赢 b（石头 > 剪刀 > 布 > 石头） */
@@ -1258,9 +1268,11 @@ export function apply(ctx, config = {}) {
           const bet = Math.floor(Number(url.searchParams.get('bet') ?? '0'))
           const move = String(url.searchParams.get('move') ?? '')
           if (!['hero', ...KIDS.map((k) => k.id)].includes(who)) return json(res, 400, { error: 'bad who' })
-          if (!RPS_BETS.includes(bet)) return json(res, 400, { error: 'bad bet' })
+          const betEntry = RPS_BETS.find((b) => b.bet === bet)
+          if (!betEntry) return json(res, 400, { error: 'bad bet' })
           if (!RPS_MOVES.includes(move)) return json(res, 400, { error: 'bad move' })
           const state = settle(loadState(), cfg)
+          if ((state.coins || 0) < betEntry.at) return json(res, 400, { error: 'bet locked' })
           if ((state.coins || 0) < bet) return json(res, 400, { error: 'not enough coins' })
           const ai = RPS_MOVES[Math.floor(Math.random() * RPS_MOVES.length)]
           let result = 'tie'

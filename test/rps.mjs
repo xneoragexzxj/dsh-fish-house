@@ -43,21 +43,39 @@ const check = (label, cond, extra = '') => {
   console.log(`${cond ? '✓' : '✗'} ${label}${extra ? '（' + extra + '）' : ''}`)
 }
 
-seed({ version: 1, itemsPerTier: 6, tier: 1, itemIndex: 0, itemProgress: 0, pool: 0, coins: 100, capped: false, lastSettledAt: Date.now() })
+const seedCoins = (coins) =>
+  seed({ version: 1, itemsPerTier: 6, tier: 1, itemIndex: 0, itemProgress: 0, pool: 0, coins, capped: false, lastSettledAt: Date.now() })
 
+seedCoins(100)
 check('非法档位被拒', call('bet=2&move=rock').error !== undefined)
 check('非法手势被拒', call('bet=1&move=gun').error !== undefined)
 check('非法角色被拒', call('who=cat&bet=1&move=rock').error !== undefined)
-seed({ version: 1, itemsPerTier: 6, tier: 1, itemIndex: 0, itemProgress: 0, pool: 0, coins: 100, capped: false, lastSettledAt: Date.now() })
+
+// 解锁门槛：金币达到 at 才解锁对应档位
+const LOCKS = [
+  [1, 10], [3, 50], [5, 100], [20, 500], [50, 1000], [100, 3000],
+  [200, 5000], [500, 10000], [1000, 20000]
+]
+let locksOk = true
+for (const [bet, at] of LOCKS) {
+  seedCoins(bet)
+  if (call('bet=' + bet + '&move=rock').error !== 'bet locked') locksOk = false
+  seedCoins(at)
+  if (!call('bet=' + bet + '&move=rock').ok) locksOk = false
+}
+check('9 个档位的解锁门槛全部正确（未到锁定 / 到达解锁）', locksOk)
+
+seedCoins(100)
 const w = call('who=warrior&bet=1&move=rock')
 check('可以和三小只猜拳', w.ok === true && w.who === 'warrior')
-seed({ version: 1, itemsPerTier: 6, tier: 1, itemIndex: 0, itemProgress: 0, pool: 0, coins: 100, capped: false, lastSettledAt: Date.now() })
 
+seedCoins(1000000)
 let allGood = true
 let saw = { win: false, lose: false, tie: false }
+const betList = LOCKS.map((l) => l[0])
 for (let i = 0; i < 300; i += 1) {
   const before = read().coins
-  const r = call('bet=' + [1, 3, 5][i % 3] + '&move=' + ['rock', 'scissors', 'paper'][i % 3])
+  const r = call('bet=' + betList[i % betList.length] + '&move=' + ['rock', 'scissors', 'paper'][i % 3])
   if (!r.ok) { allGood = false; break }
   if (!['win', 'lose', 'tie'].includes(r.result)) allGood = false
   if (r.result === 'win' && r.delta !== r.bet) allGood = false
@@ -70,10 +88,10 @@ for (let i = 0; i < 300; i += 1) {
 check('300 局结算规则全部正确（赢 +bet / 输 -bet / 平 0）', allGood)
 check('赢/输/平都出现过', saw.win && saw.lose && saw.tie)
 
-// 余额不足：只剩 1 金时押 5 金被拒
-seed({ version: 1, itemsPerTier: 6, tier: 1, itemIndex: 0, itemProgress: 0, pool: 0, coins: 1, capped: false, lastSettledAt: Date.now() })
-const poor = call('bet=5&move=rock')
-check('余额不足 → 拒绝', poor.error === 'not enough coins')
+// 余额不足：只有 1 金（< 10 门槛）时第一档也锁着
+seedCoins(1)
+const poor = call('bet=1&move=rock')
+check('金币不到 10 → 第一档也锁着', poor.error === 'bet locked')
 check('被拒时金币不变', read().coins === 1)
 
 if (existsSync(FILE)) rmSync(FILE)

@@ -1042,6 +1042,24 @@ window.__ModuleLoader__.load({
       { id: 'ranger', name: '湘湘' }
     ]
 
+    /** 猜拳押注档位与解锁门槛（金币达到 at 解锁该档，和 index.js 的 RPS_BETS 一致） */
+    const RPS_BETS = [
+      { bet: 1, at: 10 },
+      { bet: 3, at: 50 },
+      { bet: 5, at: 100 },
+      { bet: 20, at: 500 },
+      { bet: 50, at: 1000 },
+      { bet: 100, at: 3000 },
+      { bet: 200, at: 5000 },
+      { bet: 500, at: 10000 },
+      { bet: 1000, at: 20000 }
+    ]
+    /** 某档位的解锁门槛（未知档位给 Infinity） */
+    const rpsBetAt = (bet) => {
+      const entry = RPS_BETS.find((b) => b.bet === bet)
+      return entry ? entry.at : Infinity
+    }
+
     function HouseView() {
       const [data, setData] = React.useState(null)
       const [error, setError] = React.useState(null)
@@ -1213,6 +1231,13 @@ window.__ModuleLoader__.load({
         return () => clearInterval(timer)
       }, [])
 
+      // 当前金币下最低的可押档位（全都未解锁时给最小档，界面会提示）
+      const defaultBet = () => {
+        const coins = data?.state?.coins || 0
+        const found = RPS_BETS.find((b) => coins >= b.at)
+        return found ? found.bet : RPS_BETS[0].bet
+      }
+
       // 点击角色 → 招手 + 台词 + 打开猜拳
       const onHeroClick = () => {
         lastTouch.current = Date.now()
@@ -1222,7 +1247,7 @@ window.__ModuleLoader__.load({
         playAction('welcome', 1600)
         say(pick(pool))
         setRps((v) =>
-          v ? { ...v, who: 'hero', result: null, error: '' } : { who: 'hero', bet: 1, result: null, busy: false, error: '' }
+          v ? { ...v, who: 'hero', result: null, error: '' } : { who: 'hero', bet: defaultBet(), result: null, busy: false, error: '' }
         )
       }
 
@@ -1272,7 +1297,7 @@ window.__ModuleLoader__.load({
 
       // 猜拳入口（标题栏）：打开后先选和谁猜
       const openRps = () => {
-        setRps((v) => v || { who: null, bet: 1, result: null, busy: false, error: '' })
+        setRps((v) => v || { who: null, bet: defaultBet(), result: null, busy: false, error: '' })
       }
 
       // 猜拳：出拳 → 服务端结算金币
@@ -1721,35 +1746,37 @@ window.__ModuleLoader__.load({
                       h('div', { style: { opacity: 0.7, marginBottom: 6 } }, `选个档位（当前 ${state.coins || 0} 金）：`),
                       h(
                         'div',
-                        { style: { display: 'flex', gap: 6, marginBottom: 8 } },
-                        [1, 3, 5].map((b) =>
-                          h(
+                        { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 } },
+                        RPS_BETS.map((entry) => {
+                          const unlocked = (state.coins || 0) >= entry.at
+                          return h(
                             'button',
                             {
-                              key: 'bet' + b,
-                              disabled: (state.coins || 0) < b,
-                              onClick: () => setRps((v) => (v ? { ...v, bet: b, error: '' } : v)),
+                              key: 'bet' + entry.bet,
+                              disabled: !unlocked,
+                              title: unlocked ? `押 ${entry.bet} 金币` : `金币达到 ${entry.at} 解锁`,
+                              onClick: () => setRps((v) => (v ? { ...v, bet: entry.bet, error: '' } : v)),
                               style: {
-                                flex: 1,
+                                flex: '1 1 27%',
                                 padding: '6px 0',
                                 borderRadius: 8,
-                                cursor: (state.coins || 0) < b ? 'default' : 'pointer',
+                                cursor: unlocked ? 'pointer' : 'default',
                                 border:
-                                  rps.bet === b
+                                  rps.bet === entry.bet
                                     ? '1px solid rgba(140,200,255,0.9)'
                                     : '1px solid rgba(255,255,255,0.15)',
                                 background: 'rgba(255,255,255,0.05)',
                                 color: 'inherit',
                                 fontSize: 11,
-                                opacity: (state.coins || 0) < b ? 0.35 : 1
+                                opacity: unlocked ? 1 : 0.35
                               }
                             },
-                            `${b} 金币`
+                            unlocked ? `${entry.bet}` : `🔒${entry.bet}`
                           )
-                        )
+                        })
                       ),
-                      (state.coins || 0) < rps.bet
-                        ? h('div', { style: { color: '#ffb86b', marginBottom: 6 } }, '金币不够啦，换个低一点的档位～')
+                      (state.coins || 0) < rpsBetAt(rps.bet)
+                        ? h('div', { style: { color: '#ffb86b', marginBottom: 6 } }, `金币达到 ${rpsBetAt(rps.bet)} 解锁这一档～`)
                         : null,
                       h(
                         'div',
@@ -1763,18 +1790,18 @@ window.__ModuleLoader__.load({
                             'button',
                             {
                               key: m,
-                              disabled: rps.busy || (state.coins || 0) < rps.bet,
+                              disabled: rps.busy || (state.coins || 0) < rpsBetAt(rps.bet),
                               onClick: () => playRps(m),
                               style: {
                                 flex: 1,
                                 padding: '10px 0',
                                 borderRadius: 8,
-                                cursor: rps.busy || (state.coins || 0) < rps.bet ? 'default' : 'pointer',
+                                cursor: rps.busy || (state.coins || 0) < rpsBetAt(rps.bet) ? 'default' : 'pointer',
                                 border: '1px solid rgba(255,255,255,0.2)',
                                 background: 'rgba(255,255,255,0.08)',
                                 color: 'inherit',
                                 fontSize: 12,
-                                opacity: rps.busy || (state.coins || 0) < rps.bet ? 0.5 : 1
+                                opacity: rps.busy || (state.coins || 0) < rpsBetAt(rps.bet) ? 0.5 : 1
                               }
                             },
                             label
