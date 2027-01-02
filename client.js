@@ -1347,25 +1347,25 @@ window.__ModuleLoader__.load({
                   style: {
                     position: 'relative',
                     display: 'inline-block',
-                    width: 17,
-                    height: 17,
+                    width: 19,
+                    height: 19,
                     lineHeight: 1,
                     verticalAlign: 'middle'
                   }
                 },
                 h(
                   'span',
-                  { style: { position: 'absolute', left: 0, top: 0, fontSize: 10, lineHeight: '17px' } },
+                  { style: { position: 'absolute', left: '50%', top: 0, transform: 'translateX(-50%)', fontSize: 10, lineHeight: 1 } },
                   '✊'
                 ),
                 h(
                   'span',
-                  { style: { position: 'absolute', left: 3, top: 1, fontSize: 13, lineHeight: '17px' } },
+                  { style: { position: 'absolute', left: 0, bottom: 0, fontSize: 10, lineHeight: 1 } },
                   '✌️'
                 ),
                 h(
                   'span',
-                  { style: { position: 'absolute', left: 8, top: 0, fontSize: 10, lineHeight: '17px' } },
+                  { style: { position: 'absolute', right: 0, bottom: 0, fontSize: 10, lineHeight: 1 } },
                   '✋'
                 )
               )
