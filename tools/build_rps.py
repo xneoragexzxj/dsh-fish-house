@@ -13,6 +13,10 @@ SIZE = 256
 MAP = {
     "hero-win": "image-ad8ea5f2.jpg",   # 大肥鱼赢了（开心）
     "hero-lose": "image-808e91df.jpg",  # 大肥鱼输了（鼓腮委屈）
+    "hero": "image-5e26dadf.jpg",       # 大肥鱼小头像
+    "warrior": "image-94148436.jpg",    # 畅畅小头像
+    "mage": "image-107b0d5d.jpg",       # 雯雯小头像
+    "ranger": "image-e4496dff.jpg",     # 湘湘小头像
 }
 
 

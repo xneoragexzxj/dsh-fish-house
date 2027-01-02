@@ -47,6 +47,11 @@ seed({ version: 1, itemsPerTier: 6, tier: 1, itemIndex: 0, itemProgress: 0, pool
 
 check('非法档位被拒', call('bet=2&move=rock').error !== undefined)
 check('非法手势被拒', call('bet=1&move=gun').error !== undefined)
+check('非法角色被拒', call('who=cat&bet=1&move=rock').error !== undefined)
+seed({ version: 1, itemsPerTier: 6, tier: 1, itemIndex: 0, itemProgress: 0, pool: 0, coins: 100, capped: false, lastSettledAt: Date.now() })
+const w = call('who=warrior&bet=1&move=rock')
+check('可以和三小只猜拳', w.ok === true && w.who === 'warrior')
+seed({ version: 1, itemsPerTier: 6, tier: 1, itemIndex: 0, itemProgress: 0, pool: 0, coins: 100, capped: false, lastSettledAt: Date.now() })
 
 let allGood = true
 let saw = { win: false, lose: false, tie: false }

@@ -1023,6 +1023,25 @@ window.__ModuleLoader__.load({
       fontSize: 11
     }
 
+    /** 标题栏小入口按钮（猜拳 / 衣柜）的样式 */
+    const HDR_BTN_STYLE = {
+      fontSize: 13,
+      padding: '4px 8px',
+      borderRadius: 8,
+      background: 'rgba(255,255,255,0.08)',
+      border: '1px solid rgba(255,255,255,0.15)',
+      color: 'inherit',
+      cursor: 'pointer'
+    }
+
+    /** 猜拳可选角色（顺序：大肥鱼、畅畅、雯雯、湘湘） */
+    const RPS_CAST = [
+      { id: 'hero', name: '大肥鱼' },
+      { id: 'warrior', name: '畅畅' },
+      { id: 'mage', name: '雯雯' },
+      { id: 'ranger', name: '湘湘' }
+    ]
+
     function HouseView() {
       const [data, setData] = React.useState(null)
       const [error, setError] = React.useState(null)
@@ -1202,7 +1221,7 @@ window.__ModuleLoader__.load({
         const pool = Math.random() < 0.4 && tierLines.length ? tierLines : TALK.click
         playAction('welcome', 1600)
         say(pick(pool))
-        setRps((v) => v || { bet: 1, result: null, busy: false, error: '' })
+        setRps((v) => v || { who: 'hero', bet: 1, result: null, busy: false, error: '' })
       }
 
       // 给小朋友选冒险档位（tierArg: 'current' | 'random' | 数字）
@@ -1249,13 +1268,19 @@ window.__ModuleLoader__.load({
         setReloadKey((v) => v + 1)
       }
 
+      // 猜拳入口（标题栏）：打开后先选和谁猜
+      const openRps = () => {
+        setRps((v) => v || { who: null, bet: 1, result: null, busy: false, error: '' })
+      }
+
       // 猜拳：出拳 → 服务端结算金币
       const playRps = async (move) => {
-        if (!rps || rps.busy) return
+        if (!rps || rps.busy || !rps.who) return
         const bet = rps.bet
+        const who = rps.who
         setRps((v) => (v ? { ...v, busy: true, error: '' } : v))
         try {
-          const res = await fetch(`/fish-house/rps?bet=${bet}&move=${encodeURIComponent(move)}`, {
+          const res = await fetch(`/fish-house/rps?who=${encodeURIComponent(who)}&bet=${bet}&move=${encodeURIComponent(move)}`, {
             cache: 'no-store'
           })
           const j = await res.json()
@@ -1312,20 +1337,20 @@ window.__ModuleLoader__.load({
             h(
               'button',
               {
-                onClick: openWardrobe,
-                style: {
-                  marginLeft: 'auto',
-                  fontSize: 13,
-                  padding: '4px 10px',
-                  borderRadius: 8,
-                  background: 'rgba(255,255,255,0.08)',
-                  border: '1px solid rgba(255,255,255,0.15)',
-                  color: 'inherit',
-                  cursor: 'pointer'
-                }
+                onClick: openRps,
+                title: '猜拳',
+                style: { ...HDR_BTN_STYLE, marginLeft: 'auto' }
               },
-              h('span', { style: { fontSize: 17, lineHeight: 1 } }, '👗'),
-              ' 衣柜'
+              '✊✌️🖐'
+            ),
+            h(
+              'button',
+              {
+                onClick: openWardrobe,
+                title: '衣柜',
+                style: HDR_BTN_STYLE
+              },
+              '👗'
             )
           ),
           tierDesc
@@ -1515,7 +1540,7 @@ window.__ModuleLoader__.load({
             )
           : null,
 
-        // 猜拳面板：点大肥鱼打开
+        // 猜拳面板：先选和谁猜 → 再选档位/出拳；标题处的小头像可点着换人
         rps
           ? h(
               'div',
@@ -1531,7 +1556,28 @@ window.__ModuleLoader__.load({
               h(
                 'div',
                 { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 } },
-                h('span', { style: { fontWeight: 700 } }, '猜拳 · 大肥鱼'),
+                rps.who
+                  ? h(
+                      'button',
+                      {
+                        onClick: () => setRps((v) => (v ? { ...v, who: null, result: null, busy: false, error: '' } : v)),
+                        title: '换人',
+                        style: {
+                          padding: 0,
+                          border: '1px solid rgba(255,255,255,0.2)',
+                          borderRadius: 8,
+                          background: 'none',
+                          cursor: 'pointer',
+                          overflow: 'hidden'
+                        }
+                      },
+                      h('img', {
+                        src: (assets?.shared?.rps || {})[rps.who],
+                        alt: '换人',
+                        style: { width: 28, height: 28, objectFit: 'contain', display: 'block' }
+                      })
+                    )
+                  : h('span', { style: { fontWeight: 700 } }, '和谁猜拳？'),
                 h(
                   'button',
                   {
@@ -1541,115 +1587,162 @@ window.__ModuleLoader__.load({
                   '✕'
                 )
               ),
-              rps.result
-                ? (() => {
-                    const r = rps.result
-                    const rpsAssets = assets?.shared?.rps || {}
-                    const avatar = r.result === 'win' ? rpsAssets.heroLose : r.result === 'lose' ? rpsAssets.heroWin : null
-                    const caption =
-                      r.result === 'win'
-                        ? `你赢了！+${r.delta} 金币`
-                        : r.result === 'lose'
-                          ? `你输了！${r.delta} 金币`
-                          : '平局！不赚不赔'
-                    const who = r.result === 'win' ? '大肥鱼输了' : r.result === 'lose' ? '大肥鱼赢了' : ''
-                    const moveName = { rock: '石头', scissors: '剪刀', paper: '布' }
-                    return h(
+              !rps.who
+                ? h(
+                    'div',
+                    null,
+                    h(
                       'div',
-                      { style: { textAlign: 'center' } },
-                      avatar
-                        ? h('img', {
-                            src: avatar,
-                            alt: who,
-                            style: { width: 150, height: 150, objectFit: 'contain', display: 'block', margin: '0 auto' }
-                          })
-                        : null,
-                      h('div', { style: { fontSize: 14, fontWeight: 700, marginTop: 4 } }, caption),
+                      { style: { display: 'flex', gap: 8, justifyContent: 'center' } },
+                      RPS_CAST.map((c) => {
+                        const av = (assets?.shared?.rps || {})[c.id]
+                        return h(
+                          'button',
+                          {
+                            key: 'who' + c.id,
+                            onClick: () => setRps((v) => (v ? { ...v, who: c.id, result: null, busy: false, error: '' } : v)),
+                            title: c.name,
+                            style: {
+                              flex: 1,
+                              padding: '4px 2px',
+                              borderRadius: 8,
+                              cursor: 'pointer',
+                              border: '1px solid rgba(255,255,255,0.15)',
+                              background: 'rgba(255,255,255,0.05)',
+                              color: 'inherit',
+                              fontSize: 8,
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              gap: 2
+                            }
+                          },
+                          av
+                            ? h('img', { src: av, alt: c.name, style: { width: 46, height: 46, objectFit: 'contain', display: 'block' } })
+                            : h('span', { style: { fontSize: 26, lineHeight: '46px' } }, '🐟'),
+                          c.name
+                        )
+                      })
+                    )
+                  )
+                : rps.result
+                  ? (() => {
+                      const r = rps.result
+                      const whoId = r.who || rps.who
+                      const cast = RPS_CAST.find((c) => c.id === whoId)
+                      const name = cast ? cast.name : whoId
+                      const rpsAssets = assets?.shared?.rps || {}
+                      const reaction =
+                        r.result === 'win'
+                          ? rpsAssets[whoId + 'Lose']
+                          : r.result === 'lose'
+                            ? rpsAssets[whoId + 'Win']
+                            : null
+                      const avatar = reaction || (r.result === 'tie' ? null : rpsAssets[whoId])
+                      const caption =
+                        r.result === 'win'
+                          ? `你赢了！+${r.delta} 金币`
+                          : r.result === 'lose'
+                            ? `你输了！${r.delta} 金币`
+                            : '平局！不赚不赔'
+                      const whoText = r.result === 'win' ? `${name}输了` : r.result === 'lose' ? `${name}赢了` : ''
+                      const moveName = { rock: '石头', scissors: '剪刀', paper: '布' }
+                      return h(
+                        'div',
+                        { style: { textAlign: 'center' } },
+                        avatar
+                          ? h('img', {
+                              src: avatar,
+                              alt: whoText,
+                              style: { width: 150, height: 150, objectFit: 'contain', display: 'block', margin: '0 auto' }
+                            })
+                          : null,
+                        h('div', { style: { fontSize: 14, fontWeight: 700, marginTop: 4 } }, caption),
+                        h(
+                          'div',
+                          { style: { opacity: 0.75, marginTop: 2 } },
+                          `你出${moveName[r.move] || r.move}，${name}出${moveName[r.ai] || r.ai}${whoText ? ' · ' + whoText : ''}`
+                        ),
+                        h(
+                          'div',
+                          { style: { display: 'flex', gap: 8, marginTop: 8, justifyContent: 'center' } },
+                          h(
+                            'button',
+                            {
+                              onClick: () => setRps((v) => (v ? { ...v, result: null, busy: false, error: '' } : v)),
+                              style: RPS_BTN_STYLE
+                            },
+                            '再来一局'
+                          ),
+                          h('button', { onClick: () => setRps(null), style: RPS_BTN_STYLE }, '收手')
+                        )
+                      )
+                    })()
+                  : h(
+                      'div',
+                      null,
+                      h('div', { style: { opacity: 0.7, marginBottom: 6 } }, `选个档位（当前 ${state.coins || 0} 金）：`),
                       h(
                         'div',
-                        { style: { opacity: 0.75, marginTop: 2 } },
-                        `你出${moveName[r.move] || r.move}，大肥鱼出${moveName[r.ai] || r.ai}${who ? ' · ' + who : ''}`
+                        { style: { display: 'flex', gap: 6, marginBottom: 8 } },
+                        [1, 3, 5].map((b) =>
+                          h(
+                            'button',
+                            {
+                              key: 'bet' + b,
+                              disabled: (state.coins || 0) < b,
+                              onClick: () => setRps((v) => (v ? { ...v, bet: b, error: '' } : v)),
+                              style: {
+                                flex: 1,
+                                padding: '6px 0',
+                                borderRadius: 8,
+                                cursor: (state.coins || 0) < b ? 'default' : 'pointer',
+                                border:
+                                  rps.bet === b
+                                    ? '1px solid rgba(140,200,255,0.9)'
+                                    : '1px solid rgba(255,255,255,0.15)',
+                                background: 'rgba(255,255,255,0.05)',
+                                color: 'inherit',
+                                fontSize: 11,
+                                opacity: (state.coins || 0) < b ? 0.35 : 1
+                              }
+                            },
+                            `${b} 金币`
+                          )
+                        )
                       ),
                       h(
                         'div',
-                        { style: { display: 'flex', gap: 8, marginTop: 8, justifyContent: 'center' } },
-                        h(
-                          'button',
-                          {
-                            onClick: () => setRps((v) => (v ? { ...v, result: null, busy: false, error: '' } : v)),
-                            style: RPS_BTN_STYLE
-                          },
-                          '再来一局'
-                        ),
-                        h('button', { onClick: () => setRps(null), style: RPS_BTN_STYLE }, '收手')
-                      )
+                        { style: { display: 'flex', gap: 6 } },
+                        [
+                          ['rock', '✊ 石头'],
+                          ['scissors', '✌️ 剪刀'],
+                          ['paper', '🖐 布']
+                        ].map(([m, label]) =>
+                          h(
+                            'button',
+                            {
+                              key: m,
+                              disabled: rps.busy,
+                              onClick: () => playRps(m),
+                              style: {
+                                flex: 1,
+                                padding: '10px 0',
+                                borderRadius: 8,
+                                cursor: 'pointer',
+                                border: '1px solid rgba(255,255,255,0.2)',
+                                background: 'rgba(255,255,255,0.08)',
+                                color: 'inherit',
+                                fontSize: 12,
+                                opacity: rps.busy ? 0.5 : 1
+                              }
+                            },
+                            label
+                          )
+                        )
+                      ),
+                      rps.error ? h('div', { style: { color: '#ff8080', marginTop: 6 } }, rps.error) : null
                     )
-                  })()
-                : h(
-                    'div',
-                    null,
-                    h('div', { style: { opacity: 0.7, marginBottom: 6 } }, `选个档位（当前 ${state.coins || 0} 金）：`),
-                    h(
-                      'div',
-                      { style: { display: 'flex', gap: 6, marginBottom: 8 } },
-                      [1, 3, 5].map((b) =>
-                        h(
-                          'button',
-                          {
-                            key: 'bet' + b,
-                            disabled: (state.coins || 0) < b,
-                            onClick: () => setRps((v) => (v ? { ...v, bet: b, error: '' } : v)),
-                            style: {
-                              flex: 1,
-                              padding: '6px 0',
-                              borderRadius: 8,
-                              cursor: (state.coins || 0) < b ? 'default' : 'pointer',
-                              border:
-                                rps.bet === b
-                                  ? '1px solid rgba(140,200,255,0.9)'
-                                  : '1px solid rgba(255,255,255,0.15)',
-                              background: 'rgba(255,255,255,0.05)',
-                              color: 'inherit',
-                              fontSize: 11,
-                              opacity: (state.coins || 0) < b ? 0.35 : 1
-                            }
-                          },
-                          `${b} 金币`
-                        )
-                      )
-                    ),
-                    h(
-                      'div',
-                      { style: { display: 'flex', gap: 6 } },
-                      [
-                        ['rock', '✊ 石头'],
-                        ['scissors', '✌️ 剪刀'],
-                        ['paper', '🖐 布']
-                      ].map(([m, label]) =>
-                        h(
-                          'button',
-                          {
-                            key: m,
-                            disabled: rps.busy,
-                            onClick: () => playRps(m),
-                            style: {
-                              flex: 1,
-                              padding: '10px 0',
-                              borderRadius: 8,
-                              cursor: 'pointer',
-                              border: '1px solid rgba(255,255,255,0.2)',
-                              background: 'rgba(255,255,255,0.08)',
-                              color: 'inherit',
-                              fontSize: 12,
-                              opacity: rps.busy ? 0.5 : 1
-                            }
-                          },
-                          label
-                        )
-                      )
-                    ),
-                    rps.error ? h('div', { style: { color: '#ff8080', marginTop: 6 } }, rps.error) : null
-                  )
             )
           : null,
 

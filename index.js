@@ -1001,8 +1001,15 @@ export function apply(ctx, config = {}) {
         const data = readWebp(join(HERE, 'assets', 'relics', `${r.id}.webp`))
         if (data) out.relics[r.id] = data
       }
-      // 猜拳头像：角色赢了 / 输了的头像特写
-      for (const [avatarKey, file] of [['heroWin', 'hero-win'], ['heroLose', 'hero-lose']]) {
+      // 猜拳头像：四个角色的小头像 + 大肥鱼输赢反应头像
+      for (const [avatarKey, file] of [
+        ['heroWin', 'hero-win'],
+        ['heroLose', 'hero-lose'],
+        ['hero', 'hero'],
+        ['warrior', 'warrior'],
+        ['mage', 'mage'],
+        ['ranger', 'ranger']
+      ]) {
         const data = readWebp(join(HERE, 'assets', 'rps', `${file}.webp`))
         if (data) out.rps[avatarKey] = data
       }
@@ -1228,7 +1235,7 @@ export function apply(ctx, config = {}) {
       }
     }), 'dsh-fish-house: outfits route')
 
-    // 猜拳（大肥鱼）：/fish-house/rps?bet=1&move=rock|scissors|paper
+    // 猜拳（大肥鱼 / 三小只）：/fish-house/rps?who=hero&bet=1&move=rock|scissors|paper
     webCtx.effect(() => webCtx.webServer.register({
       kind: 'exact',
       path: '/fish-house/rps',
@@ -1236,8 +1243,10 @@ export function apply(ctx, config = {}) {
         if (rejected(req, res)) return
         try {
           const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+          const who = String(url.searchParams.get('who') ?? 'hero')
           const bet = Math.floor(Number(url.searchParams.get('bet') ?? '0'))
           const move = String(url.searchParams.get('move') ?? '')
+          if (!['hero', ...KIDS.map((k) => k.id)].includes(who)) return json(res, 400, { error: 'bad who' })
           if (!RPS_BETS.includes(bet)) return json(res, 400, { error: 'bad bet' })
           if (!RPS_MOVES.includes(move)) return json(res, 400, { error: 'bad move' })
           const state = settle(loadState(), cfg)
@@ -1249,7 +1258,7 @@ export function apply(ctx, config = {}) {
           const delta = result === 'win' ? bet : result === 'lose' ? -bet : 0
           state.coins = (state.coins || 0) + delta
           saveState(state)
-          json(res, 200, { ok: true, bet, move, ai, result, delta, coins: state.coins })
+          json(res, 200, { ok: true, who, bet, move, ai, result, delta, coins: state.coins })
         } catch (error) {
           json(res, 500, { error: String(error?.message ?? error) })
         }
